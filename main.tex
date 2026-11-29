@@ -680,11 +680,18 @@ In this section, we analyze the online algorithm and thus prove
 \cref{on:loglog}. We first show how to prepare an initial clustering
 and extend it without changing existing labels. We then bound the
 number of rebuilds, prove that eligible copies have low cost, and
-bound the number of selections. Each lemma is followed by its proof.
-After recording the running time and the deterministic variant, we
+bound the number of selections. Each subsection states its main lemma
+first, proves the supporting lemmas, and then completes the proof of
+the main lemma. After recording the running time and the deterministic variant, we
 combine the guarantees in the proof of \cref{on:loglog}.
 
 \subsubsection{Preparing and extending an initial clustering}
+
+In this subsection, we aim to show that a single copy can maintain a
+good clustering on its fixed sample while changing each vertex's label
+only a logarithmic number of times, for fixed sample size and accuracy.
+The approximation guarantee holds whenever the offline calls succeed,
+whereas the recourse bound holds on every execution.
 
 We first work with a single fixed sample of $k$ input clusterings.
 In this part of the analysis, suppress the copy index: write $d_e$
@@ -697,6 +704,27 @@ its labels in the $k$ sampled inputs. For a tuple $x$ and a vertex
 $w$, let $d_{xw}$ be the fraction of coordinates on which $x$ differs
 from the tuple of $w$.
 
+\begin{lemma}
+\label{sig:base}
+Let $\alpha\ge1$ and $0<\tau\le1$. Suppose an offline algorithm supplies an $\alpha$-approximate
+clustering whenever it succeeds. Maintain the majority clustering while
+$D_t<1/4$. Thereafter, prepare and extend the most recent offline
+clustering, rebuilding when $D_t>(1+\tau/(18k))D_s$, where $s$ is
+the most recent rebuilding time. The extension algorithm
+has ratio $\alpha+\tau$ after every arrival on which all preceding
+offline calls have succeeded. Every vertex has recourse at most
+$O(k\tau^{-1}\log(n+2))$ on every execution. There is a bound
+$J=O(1+k\tau^{-1}\log(n+2))$ on the number of rebuilding intervals. Over $n$ arrivals the algorithm
+uses $O(k^2 n +k nJ)$ expected time beyond the offline calls, and
+reports at most $O(nJ)$ label changes. Worst-case label and
+same-cluster queries take $O(1)$ time with stored vertex identifiers.
+\end{lemma}
+
+To prove \cref{sig:base}, we need to prove the following two lemmas.
+The first prepares an initial clustering without increasing its cost;
+the second bounds the cost of extending that clustering without
+changing any previously assigned labels.
+
 The preparation procedure first collects all vertices with the same
 label tuple in one cluster. It then splits off tuple classes whose
 average distance to the rest of their cluster is too large. The
@@ -704,7 +732,7 @@ following lemma proves that these operations do not increase cost and
 can be performed in linear time for fixed $k$.
 
 
-\begin{lemma}[Preparing an initial clustering]
+\begin{lemma}
 \label{sig:prepare}
 Given an initial clustering on $s$ vertices and a sample of $k$ input clusterings, we can obtain
 in $O(ks)$ expected time a clustering of no greater cost with two
@@ -772,7 +800,7 @@ vertices do not form a strict majority in an initial cluster, the
 sum of its incident pairwise lower bounds controls the cost of assigning
 later vertices of this label tuple to a separate cluster.
 
-\begin{lemma}[Extension without recourse]
+\begin{lemma}
 \label{sig:extend}
 Suppose the initial clustering at time $s$ satisfies \cref{sig:prepare}.
 If a label tuple occurs on a strict majority of the vertices of an initial cluster, assign all
@@ -807,28 +835,9 @@ contribute at most $k B_C(x)$. Thus the total is at most $9kB_C(x)$
 in either case. Sum over the additional pairs.
 \end{proof}
 
-The preceding bounds give a one-copy algorithm that rebuilds whenever
-its extension cost can no longer be charged to a small increase in the
-optimum. The next lemma states this guarantee for an arbitrary error
-tolerance $0<\tau\le1$. It also explains how to maintain $D_t$
-using cluster-intersection counts instead of enumerating all pairs.
+Now we are ready to complete the proof of \cref{sig:base}.
 
-\begin{lemma}[One-copy guarantee]
-\label{sig:base}
-Suppose an offline algorithm supplies an $\alpha$-approximate
-clustering whenever it succeeds. Maintain the majority clustering while
-$D_t<1/4$. Thereafter, prepare and extend the most recent offline
-clustering, rebuilding when $D_t>(1+\tau/(18k))D_s$, where $s$ is
-the most recent rebuilding time. For $0<\tau\le1$, the extension algorithm
-has ratio $\alpha+\tau$ after every arrival on which all preceding
-offline calls have succeeded. Every vertex has recourse at most
-$O(k\tau^{-1}\log(n+2))$ on every execution. Define
-$J=O(1+k\tau^{-1}\log(n+2))$. Over $n$ arrivals the algorithm
-uses $O(k^2 n +k nJ)$ expected time beyond the offline calls, and
-reports at most $O(nJ)$ label changes. Worst-case label and
-same-cluster queries take $O(1)$ time with stored vertex identifiers.
-\end{lemma}
-\begin{proof}
+\begin{proof}[Proof of \cref{sig:base}]
 Recall that $D_t=\sum_{\{u,v\}\subset V_t}d_{uv}(1-d_{uv})$.
 For each pair, $p_{uv}/2\le d_{uv}(1-d_{uv})\le p_{uv}$, so
 $B_t/2\le D_t\le B_t$.
@@ -869,11 +878,44 @@ label array supports constant-time queries.
 
 \subsubsection{Synchronized rebuilds and good candidate histories}
 
-We next bound the number of rebuilding intervals across all copies.
-This bound is deterministic and also controls the number of offline
-calls whose success we need for a fixed copy.
+In this subsection, we aim to show that the sampled copies can be
+combined into a competitive online solution while changing each
+vertex's published label only a bounded number of times. We first
+control synchronized rebuilds, then show that sufficiently many copies
+have good histories and that the cost estimates identify competitive
+candidates. Finally, we bound the number of selections.
 
-\begin{lemma}[Number of synchronized rebuilds]
+Throughout this subsection, $f_t$ and $\OPT_t$ refer to the original
+input instance. Fix an oblivious sequence of at most $n$ arrivals and
+use the parameters, eligible sets $\mathcal I_t$, and selection cap $A$
+defined in \cref{sec:algorithms-online}. In particular,
+$0<\delta\le1/100$, and $h=\log(n+2)$. We allow any
+$\gamma\in[1,1.42]$ as the base approximation factor: a successful
+offline call has sample approximation ratio $\gamma+\delta$, and each
+call has conditional failure probability at most $1/(4000J_0)$.
+The clustering published after arrival $t$ is denoted by $C_t$.
+
+\begin{lemma}
+\label{lem:online-selection-guarantee}
+With probability at least $1-5\zeta/8$, the algorithm never activates
+the fallback and simultaneously satisfies
+\[
+ f_t(C_t)\le(\gamma+25\delta)\OPT_t
+\]
+after every arrival $t$. On every execution, each vertex changes its
+published label at most $A$ times, where
+\[
+ A=O\bigl(k\delta^{-1}h+
+          \delta^{-1}\log(rgn^2)+\log(2/\zeta)\bigr).
+\]
+\end{lemma}
+
+To prove \cref{lem:online-selection-guarantee}, we need to prove the
+following lemmas. We begin by bounding the number of synchronized
+rebuilds. This also bounds the number of offline calls whose success
+is needed for a fixed copy.
+
+\begin{lemma}
 \label{lem:online-rebuilds}
 On every execution, the algorithm has at most $J_0$ rebuilding
 intervals, where $J_0=O(k\delta^{-1}h)$.
@@ -903,11 +945,6 @@ claim. Conditional on the samples, the events that different copies
 have an unsuccessful call are independent.
 \end{proof}
 
-For the remainder of the randomized analysis, $f_t$ and $\OPT_t$
-again refer to the original input instance. The arguments below apply
-to any $\gamma\in[1,1.42]$ when successful offline calls have
-sample approximation ratio $\gamma+\delta$.
-
 Divide the optimum values into the range $[0,1/8)$
 and the ranges $[(1+\delta)^i/8,(1+\delta)^{i+1}/8)$ for $i\ge0$.
 There are at most $b$ occupied ranges, with $b$ as defined in
@@ -922,7 +959,7 @@ costs are close to the costs of these restrictions at all earlier times. This is
 stronger than finding a good copy at
 the current time, since the selection rule uses the maxima $H_j$.
 
-\begin{lemma}[Many good histories]\label{lem:online-training}
+\begin{lemma}\label{lem:online-training}
 Let $\gamma\in[1,1.42]$ and suppose a successful initial clustering has approximation
 ratio on the sample $\gamma+\delta$. With $k\ge52\delta^{-2}$ and
 $T=\lceil C\log(16b/\zeta)\rceil$ independent copies, each using $k$
@@ -966,7 +1003,7 @@ averages the lowest quarter of the estimated costs to control the cost of restri
 of $F_t$. The next lemma also controls differences between the estimates,
 which are what the selection proof needs.
 
-\begin{lemma}[Uniform accuracy of the cost estimates]\label{lem:online-eval}
+\begin{lemma}\label{lem:online-eval}
 For the $L$ evaluation collections of size $g$ and the estimator $G_t$
 defined in \cref{sec:algorithms-online}, with
 probability at least $1-\zeta/4$, at each endpoint $t$ the estimate
@@ -999,7 +1036,7 @@ The estimate $G_t$ of a restriction of $F_t$ is nondecreasing as vertices arrive
 each estimated cost grows. The following argument uses this fact
 to bound the cost of every copy in $\mathcal I_t$.
 
-\begin{lemma}[Cost of every eligible copy]\label{lem:online-eligible}
+\begin{lemma}\label{lem:online-eligible}
 At every time $u$, the eligible set satisfies $|\mathcal I_u|\ge T/200$
 on every execution. On the events of
 \cref{lem:online-training,lem:online-eval}, every copy indexed by
@@ -1049,7 +1086,7 @@ next rebuild, and history scores never decrease. Selecting an index that
 remains in the set until the end of the interval avoids any further
 relabeling within that interval.
 
-\begin{lemma}[Number of selections and per-vertex recourse]
+\begin{lemma}
 \label{lem:online-recourse}
 Without the selection limit, the probability that the algorithm makes
 more than $A$ selections is at most $\zeta/8$. The limit specified in
@@ -1104,57 +1141,138 @@ them. The deterministic recourse bound follows. Finally, the stated
 order of $A$ follows from the definitions of $K_0$ and $J_0$.
 \end{proof}
 
+Now we are ready to complete the proof of
+\cref{lem:online-selection-guarantee}.
+
+\begin{proof}[Proof of \cref{lem:online-selection-guarantee}]
+By \cref{lem:online-rebuilds}, each copy makes at most $J_0$ offline
+calls, and the probability that any of these calls fails is at most
+$1/4000$. This is the per-copy success guarantee used in
+\cref{lem:online-training}.
+The events of \cref{lem:online-training,lem:online-eval} each have
+failure probability at most $\zeta/4$. By
+\cref{lem:online-recourse}, the fallback is activated with probability
+at most $\zeta/8$. A union bound therefore gives probability at least
+$1-5\zeta/8$ that the good-history and evaluation events hold and the fallback is
+never activated. No independence between these three events is needed.
+
+On this event, the algorithm publishes a clustering indexed by the
+eligible set after every arrival. By \cref{lem:online-eligible}, the
+eligible set is nonempty and every eligible candidate has cost at most
+$(\gamma+25\delta)\OPT_t$ at time $t$. This proves the simultaneous
+competitive guarantee, including times at which $\OPT_t=0$.
+
+Finally, \cref{lem:online-recourse} bounds the selection cap by the
+stated expression and shows that every vertex changes its published
+label at most $A$ times on every execution. This last conclusion also
+holds when one of the probabilistic events fails, because the fallback
+preserves all previously published labels.
+\end{proof}
 
 \subsubsection{Implementation and running time}
 
-The following lemma records the implementation guarantee of the
-randomized algorithm. Although the statement of \cref{on:loglog}
-focuses on competitiveness and recourse, the same implementation
-also gives the insertion-time bound reported in the introduction.
+In this subsection, we aim to show that the randomized online algorithm
+can maintain its candidates, evaluate their costs, and report changes
+to the output efficiently. We account separately for the work at each
+arrival and the work caused by rebuilding and selecting a new copy.
+Although \cref{on:loglog} focuses on competitiveness and recourse,
+this analysis also establishes the insertion-time bound reported in
+the introduction. Recall that $n$ bounds the number of arrivals and
+$\zeta$ is the failure parameter. Set $h=\log(n+2)$ and
+$\ell=\log((h+2)/\zeta)$.
 
-\begin{lemma}[Expected insertion time]
+\begin{lemma}
 \label{lem:online-time}
-Let $\ell=\log((h+2)/\zeta)$, where $h=\log(n+2)$. With the
-parameters of \cref{sec:algorithms-online}, the randomized algorithm
-has expected amortized insertion time $O_\varepsilon(h\ell^2)$,
-including all published label changes. Stored output labels support
-label and same-cluster queries in worst-case $O(1)$ time.
+With the parameters of \cref{sec:algorithms-online}, the randomized
+algorithm has expected amortized insertion time
+$O_\varepsilon(h\ell^2)$, including all published label changes.
+Stored output labels support label and same-cluster queries in
+worst-case $O(1)$ time.
+\end{lemma}
+
+To prove \cref{lem:online-time}, we need to prove the following
+lemmas. We use the parameter choices from
+\cref{sec:algorithms-online}. Let $Q$ be a bound on the
+expected running time per vertex of an offline call: a call on $s$
+vertices takes expected time at most $sQ$. With accuracy $\delta$
+and failure probability $1/(4000J_0)$, the construction in the proof
+of \cref{off:linear} gives $Q=O_\delta(\log(2J_0))$.
+
+\begin{lemma}
+\label{lem:online-maintenance-time}
+Excluding the work of rebuilding candidates and publishing output
+labels, the algorithm can process an arrival in expected amortized
+time $O(T(k^2+Lg))$.
 \end{lemma}
 \begin{proof}
-Let $sQ$ bound the expected time of an offline call on $s$ vertices,
-where $Q=O_\delta(\log(2J_0))$ by the construction in the proof of
-\cref{off:linear}. This call uses accuracy $\delta$ and failure
-probability $1/(4000J_0)$.
+For each copy $j$, maintain $D_j(t)$ through the $k(k-1)/2$
+clustering distances in the proof of \cref{sig:base}. Updating these
+distances takes $O(k^2)$ expected amortized time per arrival,
+including when the copy is inactive. For an active copy, tuple
+lookup and extension take $O(k)$ expected time. The
+cluster-intersection counters from \cref{sec:preliminaries} update
+the candidate's distances to all $Lg$ evaluation inputs in
+$O(Lg)$ expected amortized time.
 
-For a fixed copy, maintain $D_j(t)$ through the $k(k-1)/2$
-clustering distances in the proof of \cref{sig:base}, at $O(k^2)$
-expected time per arrival. Tuple lookup and extension take $O(k)$
-expected time. The cluster-intersection counters from
-\cref{sec:preliminaries} update the candidate's distances to all
-$Lg$ evaluation inputs in $O(Lg)$ expected time. Compute the sum
-of the $r$ smallest collection estimates by linear-time selection,
-and obtain $M_t$ by linear-time selection among the $T$ history
-scores. Thus the work between rebuilds is
-$O(T(k^2+Lg))$ expected time per arrival.
+For each active copy, compute the sum of the $r$ smallest collection
+estimates by linear-time selection and update its history score.
+Obtain $M_t$ by linear-time selection among the $T$ history scores.
+Testing the rebuilding thresholds, determining the eligible set,
+and selecting a copy when required take $O(T)$ additional time.
+Thus the total work is $O(T(k^2+Lg))$ expected amortized time per
+arrival. Once the permanent fallback is activated, no candidate
+maintenance is needed.
+\end{proof}
 
-A rebuild on $s$ vertices costs $O(sT[Q+k+Lg])$ in expectation:
-compute and prepare each initial clustering, then reconstruct its
-evaluation counters. The sum of rebuilding sizes through arrival
-$t$ is at most $tJ_0$. At each selection, scanning the selected
-copy to publish changed labels costs at most $O(t)$ through this
-prefix, and there are at most $A$ selections. The expected amortized
-insertion time is therefore
+\begin{lemma}
+\label{lem:online-rebuilding-time}
+Through any arrival $t$, the total expected time spent rebuilding
+candidates and publishing output labels is
 \[
- O\bigl(T(k^2+Lg)+TJ_0(Q+k+Lg)+A\bigr).
+ O\bigl(tTJ_0(Q+k+Lg)+tA+t\bigr).
 \]
-For fixed $\delta$, we have $T,Lg=O_\delta(\ell)$,
-$J_0=O_\delta(h)$, and $Q=O_\delta(\log(2+h))$. Substituting
-these bounds, together with \cref{lem:online-recourse}, gives
-$O_\delta(h\ell^2)=O_\varepsilon(h\ell^2)$. After the fallback
-is activated, assigning fresh singleton labels takes constant time
-per arrival. Finally, store every published label in a vertex array;
-a label query reads one entry, and a same-cluster query compares two
-entries.
+\end{lemma}
+\begin{proof}
+At a rebuild on $s$ vertices, computing and preparing an initial
+clustering for one copy takes $O(s(Q+k))$ expected time. Reconstructing
+its distances to the $Lg$ evaluation inputs and the corresponding
+cluster-intersection counters takes $O(sLg)$ expected time.
+Consequently, a rebuild of all copies costs
+$O(sT(Q+k+Lg))$ in expectation.
+
+By \cref{lem:online-rebuilds}, there are at most $J_0$ rebuilding
+intervals on every execution. Since every rebuild through arrival
+$t$ involves at most $t$ vertices, the sum of their sizes is at most
+$tJ_0$. Their total expected cost is therefore
+$O(tTJ_0(Q+k+Lg))$.
+
+At each selection, scan the selected copy and publish the new label
+and all changes to earlier labels. Each such scan through this
+prefix costs at most $O(t)$, and the selection cap allows at most
+$A$ selections. All other arrivals preserve previously published
+labels and require only the new vertex's label to be reported.
+This also holds after the permanent fallback is activated. Hence
+publishing output labels takes $O(tA+t)$ total time, proving the
+claim.
+\end{proof}
+
+Now we are ready to complete the proof of \cref{lem:online-time}.
+\begin{proof}[Proof of \cref{lem:online-time}]
+Combining \cref{lem:online-maintenance-time,lem:online-rebuilding-time}
+and dividing the total expected work through arrival $t$ by $t$
+gives expected amortized insertion time
+\[
+ O\bigl(T(k^2+Lg)+TJ_0(Q+k+Lg)+A+1\bigr).
+\]
+For fixed $\delta$, the parameter choices give
+$k=O_\delta(1)$, $T,Lg=O_\delta(\ell)$,
+$J_0=O_\delta(h)$, and $Q=O_\delta(\log(2+h))$.
+Substituting these bounds and the bound on $A$ from
+\cref{lem:online-recourse} yields
+$O_\delta(h\ell^2)=O_\varepsilon(h\ell^2)$, since
+$\delta=\varepsilon/100$. Finally, store every published label in
+a vertex array. A label query reads one entry, and a same-cluster
+query compares two entries, so both take worst-case $O(1)$ time.
 \end{proof}
 
 The analysis also explains the fixed-accuracy bound in the introduction:
@@ -1162,32 +1280,44 @@ choosing the internal tolerance $\delta=1/3125$ gives
 $601/500+25\delta=1.21$, with the same running-time and recourse
 bounds at constant accuracy.
 
-
 \subsubsection{A deterministic extension for adaptive arrivals}
 \label{det:section}
 
-The preceding analysis assumes an oblivious arrival sequence. We now
-record a supplementary guarantee for adaptive arrivals. The algorithm
-uses all input clusterings and a deterministic extension of an initial
-clustering. In this subsubsection, $d_{uv}$, $p_{uv}$, $B_t$, and $f_t$
-always refer to the original collection of $m$ input clusterings, rather
-than to a sample. Recall that $p_{uv}=\min\{d_{uv},1-d_{uv}\}$ and
-$B_t=\sum_{\{u,v\}\subseteq V_t}p_{uv}$.
+In this subsection, we aim to obtain a deterministic online algorithm
+that maintains a good consensus clustering even when later arrivals
+are chosen in response to earlier outputs, while changing each
+vertex's label only logarithmically many times at fixed accuracy.
+We use all $m$ input clusterings and construct an extension of each
+initial clustering that preserves all earlier labels until the next
+rebuild.
 
-\begin{theorem}[Deterministic online consensus clustering]
+Throughout this subsection, $d_{uv}$ is the fraction of the original
+input clusterings that separate $u$ and $v$, and
+$p_{uv}=\min\{d_{uv},1-d_{uv}\}$. For the arrived vertex set $V_t$,
+write $B_t=\sum_{\{u,v\}\subseteq V_t}p_{uv}$; the cost $f_t$ and
+optimum $\OPT_t$ also refer to the original input instance.
+The main lemma of this subsection states the resulting guarantee.
+
+\begin{lemma}
 \label{on:deterministic}
 For every $0<\varepsilon\le1$, there is a deterministic online algorithm
 for consensus clustering that is $(1.21+\varepsilon)$-competitive after
 every arrival, including under adaptive arrivals. Through arrival $t$,
 each vertex has recourse $O(\varepsilon^{-1}\log(t+2))$, and the total
 running time is $O_\varepsilon(\operatorname{poly}(t,m))$.
-\end{theorem}
+\end{lemma}
 
-Let $\alpha_{\rm met}$ be the constant competitive ratio of the
+To prove \cref{on:deterministic}, we need to prove the following
+lemmas. They bound the cost of extending an initial clustering
+without changing any earlier labels. We first describe the
+construction and introduce the notation used in these lemmas.
+
+An algorithm is \emph{irrevocable} if each vertex receives its
+permanent cluster assignment when it arrives. Let
+$\alpha_{\rm met}$ be the constant competitive ratio of the
 deterministic irrevocable algorithm for metric correlation clustering
 of Davies, Moseley and Newman~\cite{DMN2026}, and set
-$C_0=112(1+2\alpha_{\rm met})$. Here \emph{irrevocable} means that a
-vertex receives its permanent cluster assignment when it arrives.
+$C_0=112(1+2\alpha_{\rm met})$.
 At a rebuilding time $s$, our algorithm computes a deterministic
 clustering of $S=V_s$ and improves it by cost-decreasing splits and
 merges. An extension of this initial clustering then assigns later
@@ -1419,7 +1549,7 @@ hold for the vertices present after every arrival in the deterministic
 algorithm, independently of how the arrival sequence is chosen.
 \end{proof}
 
-We can now combine this extension with geometric rebuilding to prove
+Now we are ready to complete the proof of
 \cref{on:deterministic}.
 \begin{proof}[Proof of \cref{on:deterministic}]
 At rebuilding times, invoke \cref{off:det} with accuracy
