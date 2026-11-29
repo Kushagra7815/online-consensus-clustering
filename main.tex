@@ -12,10 +12,16 @@
 \usepackage[capitalise,nameinlink]{cleveref}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{fact}[theorem]{Fact}
 \newcommand{\OPT}{\operatorname{OPT}}
 \newcommand{\Pivot}{\textsc{Pivot}}
 \newcommand{\BandSeed}{\textup{\textsc{SolveAndRound}}}
 \newcommand{\SampleSolve}{\textsc{Cluster}}
+\NewDocumentCommand{\ObsDynSampleSolve}{g}{%
+    \IfNoValueTF{#1}
+    {\textsc{DynamicCluster}}%
+    {\textsc{DynamicCluster}(#1)}%
+}
 
 % commands for comments and notes
 \newcommand{\colnote}[3]{\textcolor{#1}{$\ll$\textsf{#2}$\gg$\marginpar{\tiny\bf #3}}}
@@ -30,9 +36,23 @@
 \newcommand{\Clustering}{Clustering\xspace}
 \newcommand{\Clusterings}{Clusterings\xspace}
 
+\newcommand{\atom}{atom\xspace}
+\newcommand{\Atom}{Atom\xspace}
+
+\newcommand{\localOPT}{\widehat{\OPT}}
 \newcommand{\cost}{f}
 \newcommand{\estcost}{\widehat \cost} % estimated cost
-\newcommand{\card}[1]{\left\lvert#1\right\rvert}
+\newcommand{\localAlg}{\mathcal A} % local algorithm
+\newcommand{\globalAlg}{\mathcal B} % global algorithm
+\NewDocumentCommand{\runtime}{m o}{%
+  t\IfValueT{#2}{_{#2}}\left(#1\right)%
+}
+\newcommand{\approxFactor}[1]{\gamma_{#1}}
+
+\newcommand{\PreClsCost}{\ensuremath{\text{PreClustering Cost}}\xspace}
+\newcommand{\GroupCost}{\ensuremath{\text{GroupingByScale Cost}}\xspace}
+\newcommand{\BandSeedCost}{\ensuremath{\text{SolveAndRound Cost}}\xspace}
+
 \newcommand{\dist}[1]{d\left(#1\right)}
 \NewDocumentCommand{\weight}{g}{%
   d\IfValueT{#1}{_{#1}}%
@@ -40,12 +60,21 @@
 \NewDocumentCommand{\estweight}{g}{%
     \widehat{d}\IfValueT{#1}{_{#1}}%
 } % estimated edge weight d_e
+\NewDocumentCommand{\weightminor}{g}{%
+    d^{-}\IfValueT{#1}{_{#1}}%
+} % estimated edge weight d_e
 \NewDocumentCommand{\mweight}{g}{%
   p\IfValueT{#1}{_{#1}}%
 } % min edge weight p_e = min(d_e, 1-d_e)
+\NewDocumentCommand{\estmweight}{g}{%
+    \widehat{p}\IfValueT{#1}{_{#1}}%
+} % estimated min edge weight p_e
 \NewDocumentCommand{\summweight}{g}{%
   B\IfValueT{#1}{_{#1}}%
 } % sum of min edge weights B = sum_e p_e
+\NewDocumentCommand{\estsummweight}{g}{%
+    \widehat{B}\IfValueT{#1}{_{#1}}%
+} % estimated sum of min edge weights B
 \newcommand{\cls}[1]{\mathcal{#1}} % a generic clustering
 \NewDocumentCommand{\inpcls}{g}{%
     \mathcal{P}\IfValueT{#1}{_{#1}}%
@@ -53,17 +82,46 @@
 \NewDocumentCommand{\outcls}{g}{%
     \mathcal{S}\IfValueT{#1}{_{#1}}%
 } % output clustering at time #1 S_{#1}
+\NewDocumentCommand{\optcls}{g}{%
+    \IfValueTF{#1}{\outcls{#1}^{*}}{\outcls^{*}}%
+} % optimal output clustering
 \newcommand{\nupdate}{U} % number of updates
 \newcommand{\ncocls}[1]{J(#1)} % number of co-clustered pairs
 \NewDocumentCommand{\recourse}{g}{%
     r\IfValueT{#1}{(#1)}%
 } % recourse of vertex v
+\newcommand{\tol}{\nu} % tolerance parameter
+\newcommand{\clslabel}{\ell} % label
+\NewDocumentCommand{\atomSet}{g}{%
+    A\IfValueT{#1}{_{#1}}%
+}
+\NewDocumentCommand{\atomSetSize}{g}{%
+    a\IfValueT{#1}{_{#1}}%
+}
+\NewDocumentCommand{\atomCls}{g}{%
+    S\IfValueT{#1}{_{#1}}%
+}
+\newcommand{\est}{\widehat}
+\newcommand{\refreshList}{\mathcal{R}}
+\newcommand{\becomeGroup}{\mathcal{B}}
+\NewDocumentCommand{\group}{g}{%
+    V\IfValueT{#1}{_{#1}}%
+}
+\newcommand{\sampleSet}{\mathcal Q}
+\newcommand{\evaluationSet}{\mathcal E}
+\newcommand{\inpclsSz}[2]{P_{#1}^{ (#2) }} % size of cluster #1 at time #2
+\newcommand{\estInpClsSz}[2]{\widehat{P}_{#1}^{ (#2) }} % size of cluster #1 at time #2
 
 % math operators
 \NewDocumentCommand{\expt}{g}{
     \mathbb{E}\IfValueT{#1}{\left[#1\right]}%
 }
 \newcommand{\idc}[1]{\mathds{1}_{#1}} % indicator
+\newcommand{\card}[1]{\left\lvert#1\right\rvert}
+\newcommand{\floor}[1]{\lfloor{#1}\rfloor}
+\newcommand{\floorenv}[1]{\left\lfloor #1 \right\rfloor}
+\newcommand{\ceil}[1]{\lceil{#1}\rceil}
+\newcommand{\ceilenv}[1]{\left\lceil #1 \right\rceil}
 
 \allowdisplaybreaks[1]
 \setlength{\parskip}{0.2em}
@@ -140,9 +198,7 @@ as specified in Section~\ref{sec:preliminaries}.
 Given $n$ vertices with $m$ input \clustering and parameters
 $\varepsilon\in(0,1]$ and $\zeta\in(0,1)$, there is a randomized algorithm
 for consensus clustering that returns a \clustering{} $\cls{C}$ of cost
-\[
-    \cost(\cls{C}) \le (1.21+\varepsilon)\,\mathrm{OPT}
-\]
+$\cost(\cls{C}) \le (1.21+\varepsilon)\,\mathrm{OPT}$
 in expected time $O_{\varepsilon}(n\log(2/\zeta))$ with probability at least $1-\zeta$.
 \end{restatable}
 
@@ -176,19 +232,12 @@ $O_\varepsilon(\operatorname{poly}(t,m))$ time through arrival $t$.
 \Needspace{9\baselineskip}
 \begin{restatable}{theorem}{DynamicMain}
 \label{thm:dyn-band}
-There is a fully dynamic algorithm for consensus clustering under a
-sequence of at most $U$ vertex insertions and deletions.
-Against an oblivious adversary, it maintains approximation ratio
-$1.21+\varepsilon$ simultaneously after every update with probability
-at least $1-\zeta$. Its expected amortized update time is
-$O_\varepsilon(\log^2((U+2)/\zeta))$, and its expected space is
-$O_\varepsilon((n+1)\log^2((U+2)/\zeta))$ on $n$ active vertices.
+For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 \leq \varepsilon < 1$ and $0 < \zeta < 1 $.
+Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$, and its expected space is $O_\varepsilon((n+1)\log^2((\nupdate+2)/\zeta))$ on $n$ active \tienlong{current?} vertices.
 
-Against an adaptive adversary, a fully dynamic algorithm for consensus
-clustering maintains the same approximation ratio after every completed
-update, with $O_\varepsilon(m^2)$ expected amortized update time and
-$O_\varepsilon((n+1)m^2)$ expected space. Both algorithms answer label
-and same-cluster queries in worst-case $O(1)$ time.
+Against an adaptive adversary, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation, with $O_\varepsilon(m^2)$ expected amortized update time and $O_\varepsilon((n+1)m^2)$ expected space. \tienlong{what is the probability of success for adaptive adversary?}
+
+Both algorithms answer label and same-cluster queries in worst-case $O(1)$ time.
 \end{restatable}
 
 The offline and randomized online and fully dynamic bounds are independent
@@ -247,362 +296,113 @@ and worst-case constant update time in their graph access model.
 In consensus clustering, access to the partitions determines which
 pair weights the algorithm can evaluate efficiently.
 
+\subsection{Related Works}
+
+\paragraph{Consensus clustering.}
+For the offline median partition problem, Ailon, Charikar, and
+Newman~\cite{ACN2008} gave randomized algorithms with expected
+approximation ratios $11/7$ and $4/3$. The first returns the better
+of a clustering obtained by Pivot on the majority graph and a
+uniformly random input partition. The second uses LP rounding
+to construct the clustering compared with the random input
+partition. Van Zuylen and Williamson~\cite{vZWdet} obtained a
+deterministic $4/3$-approximation. Bonizzoni
+et al.~\cite{BonizzoniEtAl2008Consensus} proved that minimizing
+disagreements is APX-hard even for three input partitions.
+
+Chakraborty et al.~\cite{ChakrabortyEtAl2026Streaming} studied
+fair consensus clustering in the streaming model, where input
+partitions of a fixed vertex set arrive sequentially. Their
+algorithm stores a logarithmic number of input partitions and
+achieves a constant approximation ratio given a constant-factor
+algorithm for the closest fair clustering problem. In the online
+model considered here, vertices arrive with their labels in a
+fixed collection of input partitions. The fractions of partitions
+that co-cluster and separate a pair sum to one, and the separation
+fractions satisfy the triangle inequality. Consequently, the
+deterministic online algorithm of Davies, Moseley, and
+Newman~\cite{DMN2026} gives a constant competitive ratio with zero
+recourse for this model.
+
+For vertex insertions and deletions, restricting the input
+partitions to the current vertices and recomputing the
+deterministic $4/3$-approximation of van Zuylen and
+Williamson~\cite{vZWdet} gives the fully dynamic baseline
+in Table~\ref{tab:results}. This requires polynomial time per update.
+
+For parallel computation, Hussain
+et al.~\cite{HussainEtAl2025Parallel} developed a greedy algorithm
+for the median partition problem on clusterings of a given graph.
+Their algorithm uses the graph structure as well as the input
+partitions. They implemented it on multicore processors and
+evaluated its running time and clustering quality on real and
+synthetic graphs.
+
+\paragraph{Correlation clustering.}
+Bansal, Blum, and Chawla~\cite{BansalBlumChawla2004} introduced
+correlation clustering on complete signed graphs and gave a
+constant-factor approximation for minimizing disagreements.
+Ailon, Charikar, and Newman~\cite{ACN2008} obtained an expected
+$3$-approximation with Pivot. Cao et al.~\cite{CCLLNV2024}
+introduced the cluster LP. Their subsequent
+work~\cite{clusterLP25} gives a $(1.485+\varepsilon)$-approximation
+in time nearly linear in the number of vertices for fixed
+$\varepsilon$, assuming constant-time degree, adjacency, and
+indexed neighbor queries for the positive-edge graph. This
+approximation ratio follows the correction stated in the
+updated version of that paper. In a recent preprint,
+Garc\'ia-Soriano and Schohn~\cite{GarciaSorianoSchohn2026} report
+a polynomial-time $(1.3865+\varepsilon)$-approximation for complete
+signed graphs.
+
+In the online setting, Mathieu, Sankur, and
+Schudy~\cite{MathieuSankurSchudy2010} considered vertex arrivals
+allowing cluster merges and forbidding splits. They proved an
+$\Omega(n)$ lower bound on the competitive ratio for minimizing
+disagreements, even for randomized algorithms. Allowing vertex
+reassignments, Cohen-Addad, Lattanzi, Maggiori, and
+Parotsidis~\cite{CLMP2022Online} obtained a constant competitive
+ratio with $O(\log n)$ worst-case recourse per vertex. They also
+proved that $\Omega(\log n)$ recourse per vertex is necessary for
+a constant competitive ratio in their model. Davies, Moseley, and
+Newman~\cite{DMN2026} studied weighted instances in which positive
+and negative weights sum to one on each pair and the negative
+weights satisfy the triangle inequality. They gave a deterministic
+constant-competitive algorithm with zero recourse under adversarial
+vertex arrivals.
+
+For fully dynamic correlation clustering, Cohen-Addad, Lattanzi,
+Maggiori, and Parotsidis~\cite{CLMP2024Dynamic} obtained a
+constant-factor approximation with polylogarithmic amortized
+update time under adversarial vertex insertions and uniformly
+random vertex deletions. Under edge updates, Behnezhad
+et al.~\cite{BehnezhadEtAl2025Pivot} obtained an expected
+approximation ratio strictly below $3$ with expected
+polylogarithmic update time against an oblivious adversary.
+Cao et al.~\cite{CaoEtAl2026Dynamic} gave a $1.485$-approximation
+with constant worst-case time per edge update in their graph
+access model. Against an adaptive adversary, their approximation
+guarantee holds with constant probability at any fixed update
+chosen independently of the algorithm's random choices.
+
+In the massively parallel computation (MPC) model, Cohen-Addad
+et al.~\cite{CLM2021Parallel} obtained a constant-factor
+approximation in a constant number of rounds with sublinear
+memory per machine. Cohen-Addad
+et al.~\cite{CLPTYZ2024Combinatorial} achieved approximation ratio
+$2-1/8+\varepsilon$ in a constant number of rounds for fixed
+$\varepsilon$, with sublinear memory per machine.
+Assadi, Khanna, and Putterman~\cite{AssadiKhannaPutterman2025}
+gave a polynomial-time, constant-round MPC algorithm that matches
+the best polynomial-time offline approximation ratio up to an
+additive $o(1)$ with high probability, using messages of size
+nearly linear in the number of vertices per machine.
+
 \input{tableofnotations.tex}
 
 \input{preliminaries.tex}
 
-\section{Offline algorithm}
-\label{sec:offline}
-In this section, we prove our offline approximation guaranty for consensus clustering. We first restate the theorem.
-
-\OfflineMain*
-
-Our offline routine solves a small sample of input partitions. It first groups
-vertices with the same label tuple that together occupy nearly all of
-each input cluster containing them.
-We group the other vertices according to the sizes of the input clusters
-containing them. Within each group, we solve a restricted linear program
-and round its solution. The analysis permits a small additive error in each group's
-solution and bounds the sum of these errors by the lower bound
-$B=\sum_e p_e$ for the sample. The same routine provides the partitions that the
-online algorithm extends and the fully dynamic algorithm rebuilds.
-For the full offline instance, run the routine on independently
-sampled collections of input partitions and select a candidate as in Lemma~\ref{lem:select-simple}.
-Use Lemma~\ref{lem:offline-confidence} to reach success probability $1-\zeta$.
-
-\subsection{The algorithm on one sample}
-\label{sec:size-bands}
-
-In this section $d_e,p_e,B$ refer to the fixed sample of $k$ inputs.
-Call a pair \emph{positive} if its endpoints belong to the same cluster in
-strictly more than half of the sampled input partitions. A vertex $v$
-is a \emph{positive neighbor} of $u$ if the pair $\{u,v\}$ is positive.
-For each distinct label tuple $x$, let $A_x$ be the set of vertices
-with that tuple. Let $a_x=|A_x|$, and let $s_x$ be the largest size of
-an input cluster containing $A_x$. These sizes refer to the full vertex set on the fixed
-sample, before any vertices are grouped or removed. Fix $0<\nu\le1/8$
-and let $\theta=\nu/(64k^2)$, $\lambda=\theta/16$, and $c=\theta/(3k)$.
-The analysis allows $\widehat a_x,\widehat s_x$ to approximate $a_x,s_x$,
-respectively, within a factor $1+\lambda$. The offline algorithm
-uses the exact sizes.
-For the decomposition by cluster size, use $Q=\lceil64k^2/\nu\rceil$,
-$L=\lceil16k(\log_2 Q+4)/\nu\rceil$, and $K=2^{L+2}$.
-Set the solver accuracy to $\mu=\nu c/(128K)$.
-Select each set $A_x$ satisfying
-$\widehat s_x\le(1+\theta)\widehat a_x$. For each selected set, form
-a cluster consisting of $A_x$ and all positive neighbors of vertices in
-$A_x$.
-Lemma~\ref{lem:centers} shows that the resulting clusters are disjoint. For every remaining set $A_x$, let
-$l_x=\lfloor\log_2\widehat s_x\rfloor$. Choose the shift $j$ uniformly
-from $\{0,\ldots,L-1\}$ and assign all vertices of $A_x$ to the group
-indexed by $b=\lfloor(l_x+j)/L\rfloor$, as in Figure~\ref{fig:bands}.
-Let $V_b$ be the set of vertices assigned index $b$. Their values of
-$l_x$ lie in $[a,a+L)$
-with $a=bL-j$. Since $s_x$ and $\widehat s_x$ differ by at most
-$1+\lambda\le2$, the value $D_b=2^{a+L+1}$ bounds $s_x$ from above
-and satisfies $D_b\le K s_x$ for every $A_x\subseteq V_b$. The algorithm \BandSeed{}
-uses $\min\{D_b,|V_b|\}$ as its bound on cluster size.
-
-\begin{algorithm}[htbp]
-\caption{\SampleSolve\ on fixed input partitions}
-\label{alg:offline}
-\begin{algorithmic}[1]
-\Require A sample of $k$ inputs on $V$ and tolerance $\nu$
-\State Compute label tuple counts and input-cluster sizes
-\State Form a cluster around each selected set $A_x$ and remove its vertices
-\State Draw the random shift $j$ and assign the remaining vertices to their groups $V_b$
-\For{each nonempty group $V_b$}
-    \State $C_b\gets \BandSeed(V_b,\min\{D_b,|V_b|\},\mu)$
-\EndFor
-\State \Return the clusters formed around the selected sets $A_x$ and the clusters of all $C_b$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[x=0.56cm,y=0.77cm,font=\small]
-\foreach \shift/\row in {0/1,2/0}{
-  \node[left] at (-0.65,\row) {$j=\shift$};
-  \draw[gray!65] (-0.5,\row) -- (11.5,\row);
-  \foreach \a in {0,...,11}{
-    \pgfmathtruncatemacro{\band}{floor((\a+\shift)/4)}
-    \ifodd\band
-      \fill[blue!11] (\a-0.5,\row-0.23) rectangle (\a+0.5,\row+0.23);
-    \fi
-    \pgfmathtruncatemacro{\boundary}{mod(\a+\shift,4)}
-    \ifnum\boundary=0
-      \draw[gray!80] (\a-0.5,\row-0.24) -- (\a-0.5,\row+0.24);
-    \fi
-  }
-  \draw[blue!50!black,thick] (3,\row) -- (4,\row);
-  \fill[blue!50!black] (3,\row) circle[radius=2.2pt];
-  \fill[blue!50!black] (4,\row) circle[radius=2.2pt];
-}
-\foreach \a in {0,...,11}{\node[below] at (\a,-0.29) {\a};}
-\node at (5.5,-0.96) {$l_x$};
-\end{tikzpicture}
-\caption{Boundaries between the groups $V_b$ for width $L=4$. The marked pair has values $l_x=3$ and $l_y=4$. Shift $j=0$ separates the pair and shift $j=2$ keeps
-it in one group.}
-\label{fig:bands}
-\end{figure}
-
-The selection inequality identifies clusters that can be fixed at low cost.
-It also bounds the sum, over remaining vertices, of the largest sizes
-of input clusters containing them. Let $x(u)$ denote the label tuple of vertex $u$.
-The following bound controls the total additive error of the LP solver.
-
-\begin{lemma}\label{lem:centers}
-The clusters formed around the selected sets $A_x$ are disjoint. Imposing all of them increases
-the cost of an optimum by at most $4k^2\theta B$. Moreover,
-$\sum_{u\text{ remaining}}s_{x(u)}\le2B/c$.
-\end{lemma}
-\begin{proof}
-The bounds on the approximate sizes give $s_x\le(1+2\theta)a_x$ for a selected
-set $A_x$ and $s_x>(1+\theta/2)a_x$ otherwise. Two selected sets sharing an input label
-would each have size at most $2\theta$ times the other's size,
-which is impossible. A vertex positive to vertices in two distinct selected sets would give
-those sets a common input label, since two strict majorities
-intersect.
-
-Pairs incident to vertices in a selected set $A_x$ attain their minimum cost in the
-new partition. Fix a selected set $A_x$ of size $a_x$ and let $Y_x$ contain its
-neighbors with different label tuples. The union of its input clusters contains at
-most $2k\theta a_x$ vertices outside $A_x$. Every positive neighbor
-of a vertex in $Y_x$ has an input-cluster label in common with $A_x$, again by
-intersection of two strict majorities. Thus each vertex of $Y_x$
-can lose at most $2k\theta a_x$ positive neighbors outside the selected set
-and can be placed with at most as many other vertices whose pair cost increases.
-The $a_x|Y_x|$ pairs between the selected set and $Y_x$ each contribute at least $1/k$
-to $B$. A pair changes the cost by at most one. The total increase charged
-to $Y_x$ is at most $4k\theta a_x|Y_x|$, which is at most $4k^2\theta$
-times the sum of $p_{uv}$ over pairs between the selected set and
-$Y_x$. These pairs
-are disjoint across selected sets.
-
-For a remaining vertex $u$ in $A_x$, its largest full input cluster
-contains $s_x-a_x$ vertices outside $A_x$. Each pair to one of
-these vertices contributes at least $1/k$ to $B$. Thus
-$\sum_{v\ne u}p_{uv}\ge(s_x-a_x)/k\ge c s_x$. Sum over the remaining
-vertices and use $\sum_u\sum_{v\ne u}p_{uv}=2B$.
-\end{proof}
-
-A random shift allows vertices of comparable cluster sizes to stay
-together with high probability. Pairs of very different cluster sizes
-can be separated with a small increase in cost.
-
-\begin{lemma}\label{lem:band-cuts}
-Splitting any fixed clustering of the remaining vertices by the
-boundaries of the groups $V_b$ increases its cost by at most $\nu B/8$
-in expectation. In every shift, $\sum_b |V_b|D_b\le 2KB/c$.
-\end{lemma}
-\begin{proof}
-Only positive pairs can increase the cost. Vertices with the same label tuple stay
-together. For distinct tuples $x,y$ with $s_x/s_y$ in $[1/Q,Q]$, the difference
-$|l_x-l_y|$ is at most $\log_2 Q+4$. The probability that the two vertices are assigned
-to different groups
-is at most $(\log_2 Q+4)/L$ and their cost increase is at most
-$1\le k p_{uv}$. This accounts for at most $\nu B/16$.
-
-For a pair with $s_y<s_x/Q$, any shared cluster has size below $s_x/Q$.
-A vertex in $A_x$ has at most $k s_x/Q$ neighbors
-in sets $A_y$ with $s_y<s_x/Q$. If it has any, then $a_x\le s_y<s_x/Q$ and
-the sum of its incident pairwise lower bounds is at least $(s_x-a_x)/k\ge s_x/(2k)$ from
-its largest cluster. The total number of these pairs is at most
-$4k^2B/Q\le\nu B/16$. The second assertion follows by summing
-$D_b\le K s_x$ and applying Lemma~\ref{lem:centers}.
-\end{proof}
-
-The two lemmas also explain how to combine the solutions to the groups $V_b$.
-For a given shift, only pairs within a group $V_b$ depend on its computed
-partition. The cost on the other pairs is fixed.
-
-\begin{lemma}\label{lem:combine-bands}
-Fix a sample and size estimates satisfying the stated bounds before choosing the random shift.
-Suppose that, for each shift, the expected cost in group $V_b$ is at most
-$\alpha\OPT_{V_b}+\xi_b$, where $1\le\alpha\le2$ and
-$\sum_b\xi_b\le\nu B/8$. Combining these partitions with the clusters formed around the selected sets $A_x$ gives expected cost at most $(\alpha+\nu)\OPT$ on the sample.
-\end{lemma}
-\begin{proof}
-The sum of the optima of the groups $V_b$ plus the cost of the fixed pairs is the
-optimum under the restrictions imposed by the clusters formed around the selected sets
-$A_x$ and groups $V_b$. The fixed pairs have
-nonnegative cost, so multiplying their cost by $\alpha$ only increases
-the upper bound. Lemmas~\ref{lem:centers} and~\ref{lem:band-cuts}
-bound the expected increase in the restricted optimum by
-$(4k^2\theta+\nu/8)B$. The total loss above $\alpha\OPT$ is at most
-$[\alpha(4k^2\theta+\nu/8)+\nu/8]B\le\nu\OPT$.
-\end{proof}
-
-\subsection{Solving and rounding the cluster LP}
-
-The \emph{cluster LP} assigns a nonnegative weight $z_S$ to each possible
-cluster $S$.
-Require $\sum_{S\ni u}z_S=1$ for every vertex $u$. For a pair $uv$,
-let $x_{uv}=1-\sum_{S\supseteq\{u,v\}}z_S$ be its \emph{LP distance}. Its objective is to minimize
-$\sum_{u<v}[d_{uv}+(1-2d_{uv})x_{uv}]$ under these constraints.
-Every partition gives a feasible integral solution by setting $z_S=1$
-for each of its clusters and $z_S=0$ for all other sets. We use the
-cluster LP and cluster-based rounding for correlation
-clustering~\cite{CCLLNV2024,clusterLP25}.
-
-The rounding below combines three distributions. In \emph{cluster-based rounding},
-give each set $S$ with $z_S>0$ an independent exponentially
-distributed priority with rate $z_S$ and order the sets by priority. Each vertex takes
-the label of the first set containing it. A pair with fractional distance $x$ is
-separated with
-probability $2x/(1+x)$, since the total rate incident to either
-endpoint is $1+x$ and the rate incident to exactly one is $2x$.
-The second distribution selects a uniform input partition. In the
-third, \Pivot{} chooses a uniform remaining vertex $u$ as the pivot
-and groups it with the remaining vertices $v$ satisfying
-$4d_{uv}+x_{uv}<5/2$. It removes this cluster and repeats on the
-unassigned vertices.
-
-We calculate the expected costs of cluster-based rounding and a
-uniform input partition exactly.
-We bound the Pivot contribution using the difference between the target
-LP bound and the contributions of the other two rounding procedures. The proof uses the
-stronger rounding ratio $601/500=1.202$, leaving room for the sampling
-and maintenance errors in the stated $1.21+\varepsilon$ ratios.
-
-\begin{lemma}\label{lp:hybrid}
-The three rounding distributions admit a mixture with expected
-approximation ratio $601/500$ relative to the cluster LP.
-On a sample of $k$ inputs and $s$ vertices, if each vertex belongs to at most
-$h_0$ sets of positive LP weight, we can generate the Pivot candidate in
-$2^{O(k+h_0)}s$ expected time.
-\end{lemma}
-\begin{proof}
-Let $\alpha=601/500$ and choose cluster-based rounding, a uniform
-input partition, and
-\Pivot{} with probabilities $u=\alpha/2$, $v=\alpha-1$, and
-$w=1-u-v=197/1000$, respectively. Both $d$ and $x$ obey the
-triangle inequalities. Indeed, $x_{ij}$ is half the total weight
-of sets containing exactly one of $i,j$, since the total weight
-incident to either vertex is one.
-
-For a pair with distances $d,x$, put $y=x^2/(1+x)$. Its fractional
-cost is $d+(1-2d)x$, its expected cost under cluster-based rounding is
-$d+(1-2d)2x/(1+x)$, and its expected uniform-input cost is $2d(1-d)$.
-Subtracting $u$ times the second quantity and $v$ times the third
-from $\alpha$ times the first leaves
-\[
- F(d,x)=w d+2v d^2+\alpha(1-2d)y .
-\]
-We prove that the expected Pivot cost is at most $\sum_e F(d_e,x_e)/w$.
-Within this proof, call a pair \emph{positive} if it satisfies the Pivot
-threshold, and \emph{negative} otherwise. First, $F(d,x)/w$ is at least the cost $d$ of co-clustering
-a positive pair, or the cost $1-d$ of separating a negative pair. For a positive pair with
-$d\le1/2$ this follows from $F-wd\ge0$. For a positive pair with
-$d>1/2$, we have $x<1/2$, $y\le1/6$, and $2d-1\le d^2$.
-Hence $F-wd\ge(2v-\alpha/6)d^2\ge0$. For a negative pair,
-\[
- F-w(1-d)=2v d^2+(1-2d)(\alpha y-w).
-\]
-If $d<1/2$, then $x\ge1/2$ and $\alpha y\ge\alpha/6\ge w$.
-If $d\ge1/2$, use $\alpha y-w\le\alpha/2-w=2v$ and $2d-1\le d^2$.
-
-Now consider a triangle with edges $1,2$ positive and edge $3$
-negative. Summed over its three possible pivots, the opposite edges
-cost $(1-d_1)+(1-d_2)+d_3$. The exact rational certificate in
-Appendix~\ref{app:hybrid} proves that for all $d,x$ satisfying the
-triangle inequalities and these signs,
-\[
- \sum_{i=1}^3 F(d_i,x_i)\ \ge\ w(2-d_1-d_2+d_3).
-\]
-Fix the set of vertices still present. Whether a pair is co-clustered is determined when at least one endpoint
-is assigned to a cluster. Sum the costs and the values $F(d_e,x_e)/w$ of
-the pairs whose assignments are determined over all possible pivots. Pairs incident to the pivot
-and decisions consistent with the pair's sign satisfy the individual
-bound. All other decisions come from triangles with two positive edges
-and one negative edge. Each such triangle contributes three decisions,
-one opposite each of its pivots, and the triangle inequality above
-bounds their combined cost. Dividing by the number of pivots bounds
-the expected cost of this step by the expected sum of $F(d_e,x_e)/w$ over
-those pairs. The assignment of each pair is determined once, so summing over steps
-bounds the expected Pivot cost by $\sum_e F(d_e,x_e)/w$, where
-$x_e=x_{uv}$ for $e=\{u,v\}$. Adding the other two rounding costs gives
-the claimed approximation ratio.
-
-For the implementation, attach to each vertex its $k$ keys consisting
-of a coordinate and its input label, each of weight $4/k$, and the
-identifiers of its incident LP sets, each with its weight $z_S$.
-The two kinds of keys use distinct identifiers. Common keys for a pair
-have total weight $4(1-d)+(1-x)$. This exceeds $5/2$ exactly for a
-positive pair. For every vertex, enumerate the subsets of its keys
-whose total weight exceeds $5/2$. Store the vertex in the list for
-each such subset, using a fixed order for the keys. Scanning the
-pivot's lists and ignoring duplicates returns exactly the pivot and
-its positive neighbors. Remove them from every list they belong to.
-Each vertex has at most $2^{k+h_0}$ list entries, all of which are
-removed at its first scan. This bounds the total work.
-\end{proof}
-
-The cluster LP has a variable for every subset of vertices. To limit
-the number of candidate clusters within a group $V_b$, first group
-vertices that agree on a majority of input positions. Within each such
-group, retain frequent input labels and partition the vertices by their
-retained label tuples. Candidate clusters are unions of the resulting
-subsets.
-Lemma~\ref{lem:band-packing} shows that this restriction loses at most
-the allowed additive error. The cluster-size bound $D$ may exceed the
-number of vertices in the group $V_b$.
-
-\begin{lemma}\label{band:linear-seed}
-Fix an odd $k$ and $0<\sigma<1$. On a sample of $k$ input partitions
-of $s$ vertices whose clusters have size at most $D$, \BandSeed{}
-returns an explicit partition of expected cost at most
-$601/500\OPT+\sigma sD$. It uses $O_{k,\sigma}(s)$ expected
-time and $O_{k,\sigma}(s)$ words.
-\end{lemma}
-\begin{proof}
-Lemma~\ref{lem:band-packing} constructs feasible fractional weights
-of cost at most $\OPT+(500\sigma/601)sD$. Each vertex belongs to
-a bounded number of sets of positive weight and all weights are
-multiples of $1/J$ for a fixed integer $J$ depending only on
-$k,\sigma$. Lemma~\ref{lp:hybrid} applies to these weights. To draw
-the order of the exponentially distributed priorities in linear time, group the sets by their integer
-rate $Jz_S$. At each step choose a class with probability
-proportional to its rate times its current size, then remove a
-uniform member of that class. There are $J$ classes and
-$O_{k,\sigma}(s)$ memberships of vertices in sets. This implements all
-three rounding distributions within the stated bound.
-\end{proof}
-
-\subsection{Approximation and running time}
-
-\begin{proof}[Proof of Theorem~\ref{off:linear}]
-Let $\nu=\varepsilon/8$ and let $k$ be the least odd integer at least
-$25/\nu^2$. Sample $k$ input partitions independently and uniformly. On a fixed sample, Lemma~\ref{band:linear-seed}
-bounds the expected cost in group $V_b$ by $601/500\OPT_{V_b}$
-plus at most $\mu|V_b|D_b$.
-By Lemma~\ref{lem:band-cuts}, the sum of the additive errors is at
-most $2\mu KB/c\le\nu B/8$. Lemma~\ref{lem:combine-bands} gives
-expected approximation ratio $601/500+\nu$ on the sample. Lemma~\ref{thm:ensemble-transfer}
-then gives expected approximation ratio $601/500+2\nu$ on the original
-inputs.
-
-Hashing label tuples and input labels builds the counts in
-$O_k(n)$ expected time. Each vertex can check the selected set $A_x$ in each of its
-$k$ input clusters to find its cluster formed around a selected set $A_x$, if any. We can
-tabulate the integers $\lfloor\log_2 z\rfloor$ for sizes $z$ up to $n$ in linear time, and the group $V_b$
-solver takes linear time in the sum of the sizes of the groups $V_b$ at fixed
-accuracy. Use Lemma~\ref{lem:select-simple} with $U=1$,
-$\delta=\varepsilon/32$ and failure probability $1/10$ to get
-approximation ratio $601/500+\varepsilon/2$ in $O_\varepsilon(n)$
-expected time. Lemma~\ref{lem:offline-confidence} gives the stated
-success probability and running time. Set $\varepsilon=1/125$ for approximation ratio $1.21$.
-\end{proof}
-
-We also use a deterministic version when the online algorithm rebuilds
-its clustering. It
-enumerates the pairwise independent samples of
-Lemma~\ref{lem:finite-lists} and all the random shifts. Within a group $V_b$
-it selects the cheapest of deterministic versions of the three
-rounding distributions. Appendix~\ref{app:deterministic-seed}
-gives this construction. Appendix~\ref{app:near-linear} gives a
-second offline implementation with singly exponential dependence
-on inverse accuracy and a polylogarithmic factor in $n$.
+\input{offline}
 
 \section{Online Consensus Clustering}
 \label{joint:section}
@@ -1718,302 +1518,7 @@ fallback preserves every previously published label. Thus the bound
 holds deterministically for every vertex, completing the proof.
 \end{proof}
 
-
-\section{Fully dynamic algorithm}
-\label{sec:dyn-band}
-\DynamicMain*
-
-Let $\Lambda=\log((U+2)/(\varepsilon\zeta))$ for the analysis.
-A deletion can decrease the optimum. To control the cost of keeping
-an old partition, track the entries and exits in each group $V_b$ separately.
-Each trial fixes a collection of sampled input partitions and a shift and uses the rules for clusters formed
-from selected sets $A_x$ and
-groups $V_b$ of Section~\ref{sec:size-bands}. It records the size of each
-nonempty input cluster and set $A_x$ when it first appears. It refreshes the
-recorded size when it differs from the current size by more than the
-factor $1+\lambda$, and removes the record when its set becomes empty. For a set $A_x$, use its
-stored count for $\widehat a_x$ and the largest stored size estimate of
-its clusters for $\widehat s_x$.
-
-For the set $S$ at its most recent rebuild, each group $V_b$ stores $|S|$
-and the count $e$ of subsequent changes in its membership. Keep each vertex newly assigned to $V_b$ in a singleton cluster until
-the next rebuild. Count a vertex that leaves and reenters as two membership changes. When $e>\mu|S|$, rebuild
-the group $V_b$ with \BandSeed{} at accuracy $\mu$. An empty group has $|S|=0$, so it
-rebuilds upon receiving its first vertex. Apply all membership changes caused by a stream
-update before testing
-whether any group needs a rebuild.
-
-\begin{algorithm}[htbp]
-\caption{Maintaining one trial under vertex updates}
-\label{alg:dynamic}
-\begin{algorithmic}[1]
-\Require A fixed collection of input partitions and a random shift
-\For{each vertex insertion or deletion}
-    \State Update the sizes of input clusters and sets $A_x$ and refresh stored size estimates where needed
-    \State Update clusters formed around the selected sets $A_x$ and compute the resulting changes in membership of the groups $V_b$
-    \For{each affected group $V_b$}
-        \State Remove departing vertices and give newly assigned vertices fresh singleton labels
-        \State Add the number of membership changes to $e_b$
-        \If{$e_b>\mu|S_b|$}
-            \State $C_b\gets\BandSeed(V_b,\min\{D_b,|V_b|\},\mu)$ if $V_b\ne\varnothing$
-            \State Set $|S_b|\gets |V_b|$ and reset $e_b$ to zero
-        \EndIf
-    \EndFor
-    \State Update estimated costs for the changed labels
-\EndFor
-\end{algorithmic}
-\end{algorithm}
-
-For oblivious streams, we run independent copies of
-Algorithm~\ref{alg:dynamic}, sampling the input partitions and shifts independently for each copy.
-After each update we choose the copy with the smallest estimated cost, using one
-independently sampled collection
-of input partitions to estimate the cost of every copy. A query to the current partition
-uses identifiers from that copy.
-The adaptive construction uses a fixed family of sequences of input indices and accepts
-each initial clustering only after checking its cost.
-
-\subsection{Reusing a clustering before rebuilding}
-
-The upper bound $D_b$ on input-cluster sizes controls the cost of assigning a vertex
-a singleton. Comparing optima through the vertices that have
-stayed in the group $V_b$ gives the following bound.
-
-\begin{lemma}\label{lem:dynamic-band}
-Suppose the initial clustering on $S$ has expected cost at most
-$\alpha\OPT_S+\mu|S|D_b$, where $1\le\alpha\le2$. For the present
-group $V_b$ after $e$ changes in membership, the restricted initial clustering plus
-the newly assigned vertices as singletons has expected cost at most
-$\alpha\OPT_{V_b}+(\alpha e+\mu|S|)D_b$.
-\end{lemma}
-\begin{proof}
-Assigning a vertex its own singleton adds at most $D_b$ in cost,
-since the average number of other vertices in its input clusters is
-at most $D_b$. Let $I$ be the vertices that have stayed in the group $V_b$
-since the last rebuild. Restrict an optimum on $V_b$ to $I$ and extend
-it by singletons on $S\setminus I$. This gives
-$\OPT_S\le\OPT_{V_b}+|S\setminus I|D_b$. Restricting the initial clustering to $I$
-and adding the current singletons adds at most $|V_b\setminus I|D_b$.
-Each vertex in $S\setminus I$ accounts for a removal from the group,
-and each vertex in $V_b\setminus I$ accounts for an insertion into it. Their total count is at most $e$.
-
-On an oblivious stream, fixing the sample and shift determines the
-initial vertex set and the rebuild time before rounding. We can therefore use
-the stated expected cost of the initial clustering. If the bound on the initial clustering cost holds on every
-realized set, the argument also holds directly for adaptive updates.
-\end{proof}
-
-At a completed update, $e\le\mu|S|$ and $|S|\le2|V_b|$. Thus
-Lemma~\ref{lem:dynamic-band} gives total additive loss at most
-$6\mu\sum_b|V_b|D_b\le12\mu KB/c\le\nu B/8$, by
-Lemma~\ref{lem:band-cuts}. Lemma~\ref{lem:combine-bands} now bounds the expected cost at any
-fixed update by $(\alpha+\nu)\OPT$ on the sample.
-
-\subsection{Update time}
-
-We charge scans for changes to the stored size estimates to the updates that
-caused them. We charge a rebuild of a group $V_b$ to the membership changes
-since its previous rebuild. The next lemma counts both sources of
-work.
-
-\begin{lemma}\label{lem:dynamic-work}
-For fixed sample size $k$ and tolerance $\nu$, one trial changes
-$O_{k,\nu}(t)$ labels in total through $t$ updates. It uses
-$O_{k,\nu}(1+r)$ expected amortized update time if it maintains
-distances to $r$ input partitions used to estimate costs and each initial clustering can be computed in linear
-expected time at this accuracy. Its space on $n$ active vertices is
-$O_{k,\nu}((n+1)(1+r))$.
-\end{lemma}
-\begin{proof}
-Maintain membership lists for the input clusters and sets $A_x$. A
-stored size estimate $b$ can refresh only after $\Omega(\lambda b)$
-updates to its record. At a refresh, scan $O(b+1)$ members.
-Creation and removal at size one take constant time. Each vertex
-update affects $k$ cluster counts and one count of $A_x$, so the total
-scan cost is $O_k(t/\lambda)$ through $t$ updates.
-
-Only sets $A_x$ in refreshed input clusters, sets $A_x$ whose counts are refreshed,
-and new or deleted sets $A_x$ can change whether they satisfy the selection inequality or change their
-value of $l_x$. If a set $A_x$ becomes selected or ceases to be selected, mark all members of
-its old or new input clusters, using the input labels of any deleted
-vertex until the update finishes. The scan takes $O(k(a_x+1))$
-for a set $A_x$ of size $a_x$ because it satisfies the inequality $\widehat
-s_x\le(1+\theta)\widehat a_x$ before or after
-the update. The total sizes of the sets $A_x$ found in a refreshed
-cluster are bounded by its size up to the inserted or deleted member.
-This charges the extra scans to the refresh scans. Marked vertices
-can find their cluster formed around a selected set $A_x$ by checking the unique
-pointer to a selected set $A_x$ in
-each of their $k$ clusters and testing their label tuples. Scan the
-affected lists of the sets $A_x$ for changes in membership of the groups $V_b$. All unaffected vertices
-retain their assignments.
-
-A rebuild on $v$ vertices satisfies $v\le |S|+e\le(1+1/\mu)e$.
-Hence the total rebuild size, and the number of labels reported
-internally, are linear in the number of processed membership
-changes at fixed accuracy. Use distinct identifiers for selected sets $A_x$,
-groups $V_b$, rebuilds, and new singletons. Exact hash dictionaries store
-current records. For each nonempty input cluster and set $A_x$,
-maintain $\lfloor\log_2 z\rfloor$, where $z$ is its current size.
-This integer changes only when $z$ crosses a power of two, so each
-unit size change takes constant work. A refresh of a stored estimate
-can read this integer. Maintaining $r$ distances costs $O(r)$ expected amortized
-time per insertion, deletion, or label change, by
-Section~\ref{sec:preliminaries}. The current memberships, output
-labels and distance counters have the stated space bound.
-\end{proof}
-
-\begin{proof}[Proof of the oblivious-stream part of Theorem~\ref{thm:dyn-band}]
-Set $\nu=\varepsilon/8$ and take the least odd $k\ge25/\nu^2$.
-In each group $V_b$ use Lemma~\ref{band:linear-seed} with
-$\alpha=601/500$. The fixed-update estimate above gives
-expected approximation ratio $601/500+\nu$ on the sample, and
-Lemma~\ref{thm:ensemble-transfer} gives expected approximation ratio
-$601/500+2\nu$ on the original inputs. Use Lemma~\ref{lem:select-simple} with
-$\delta=\nu/8$. The input partitions used to estimate candidate costs do not affect the
-rebuilding rules. Thus the lemma gives a simultaneous approximation ratio
-$601/500+\varepsilon$ with failure probability at most
-$\zeta$.
-
-The selection procedure uses $T=O(\nu^{-1}\Lambda)$ trials and
-$R=O(\nu^{-2}\Lambda)$ sampled input indices for estimating the cost of each trial.
-Lemma~\ref{lem:dynamic-work} and a scan of the $T$ estimated costs give
-expected amortized update time $O_\varepsilon(\Lambda^2)$ and
-expected space $O_\varepsilon((n+1)\Lambda^2)$. Exact hash lookups
-answer queries in worst-case constant time. Take $\varepsilon=1/125$
-for approximation ratio $1.21$.
-\end{proof}
-
-To handle an arbitrary number of updates, start a fresh structure
-at update $2^j$, for $j=0,1,\ldots$, with failure probability
-$\zeta/2^{j+1}$ and an upper bound of $2^{j+1}$ on the number
-of updates it processes. Initialize it by inserting the currently
-active vertices in their current arrival order, then use it
-through update $2^{j+1}-1$. Through update $t$, these initializations
-process $O(t)$ vertices in total, and the failure probabilities sum
-to at most $\zeta$. This gives the fixed-factor time bound with $t$
-in place of $U$. If the guarantee is only needed in expectation at
-each fixed time, one trial suffices and takes $O_\varepsilon(1)$
-expected amortized time per update.
-
-\subsection{Adaptive updates}
-\label{sec:adaptive-dynamic}
-
-For adaptive updates we maintain the fixed samples of
-Lemma~\ref{lem:finite-lists} and all shifts on every sample.
-On a rebuild, draw roundings until an exactly evaluated candidate
-meets a threshold computed from the fractional solution.
-For each sample, choose the shift with smallest average cost on the sampled partitions.
-The remaining task is to choose a sample whose output approximates
-the full instance. We do so using the distances among the original
-input partitions.
-
-\begin{proof}[Proof of the adaptive part of Theorem~\ref{thm:dyn-band}]
-Put $\alpha=601/500$, $\nu=\varepsilon/8$, $\delta=\varepsilon/64$,
-and let $k$ be the least odd integer at least $4/\delta^2$.
-
-\emph{Checking the clustering computed for each group $V_b$.}
-For each fixed sample of $k$ inputs maintain all $L$ shifts of
-Section~\ref{sec:size-bands}. At a rebuild on $s>0$ vertices use cluster
-bound $D=\min(D_b,s)$ and apply the packing step of
-Lemma~\ref{lem:band-packing} at accuracy $\mu/2$. Let $P$ denote the
-cost of the singleton partition minus the total internal weight of the computed
-packing, evaluated with the reduced pair weights of that lemma. The
-actual fractional cost is at most $P$, and the packing proof gives
-\[
- 0\le P\le\operatorname{OPT}_S+\frac{\mu sD}{2\alpha},
- \qquad P\le sD/2 .
-\]
-For the last inequality, the packing objective value is nonnegative.
-The singleton partition costs at most $sD/2$ because every vertex
-has at most $D-1$ other vertices in any input cluster.
-
-Independently repeat the rounding of these fixed weights until its
-exact average cost on the sampled partitions is at most $\alpha P+\mu sD/2$. The expected cost of
-one draw is at most $\alpha P$. For $P>0$, Markov's inequality gives
-acceptance probability at least $\mu/(\alpha+\mu)$ in each attempt.
-For $P=0$ the first draw costs zero almost surely. Compute $P$ from the
-candidate-cluster weights and compute its cost on the $k$ input partitions using
-cluster sizes and intersection counts. The expected rebuild work is
-$O_{k,\mu}(s)$ and each accepted initial clustering has cost at most
-$\alpha\operatorname{OPT}_S+\mu sD$.
-
-For any realized update history, Lemma~\ref{lem:dynamic-band}
-applies directly to the accepted initial clusterings. All shifts of a given sample
-use the same stored size estimates and selected sets $A_x$, determined by that history.
-By Lemma~\ref{lem:combine-bands}, their costs, averaged over shifts, are at most
-$\gamma$ times the optimum for these input partitions, where $\gamma=\alpha+\nu$. Maintain
-the exact average cost on the sampled partitions for each shift and choose the cheapest.
-
-\emph{Selecting the input indices.}
-Use the pairwise independent family from Lemma~\ref{lem:finite-lists}.
-
-Let $A$ be a minimum-cost original input and $F$ a fixed optimal partition of the
-current instance. The partition triangle inequality, averaged over two
-independent uniform inputs, gives $f(A)\le2\operatorname{OPT}$. For
-a sample $I$ put
-\[
- b_I=\widehat f_I(A)-f(A),\qquad
- z_I=\sum_e(\widehat d_{I,e}-d_e)^2,\qquad
- T_I=(\gamma-1)b_I+(\gamma+1)z_I/\delta .
-\]
-Select a sample minimizing $T_I$ and return its cheapest shift.
-The mean of $b_I$ is zero, and pairwise independence gives
-$\mathbb E_I[z_I]=k^{-1}\sum_e d_e(1-d_e)\le\operatorname{OPT}/k$.
-Thus the selected sample has
-$T_I\le(\gamma+1)\operatorname{OPT}/(k\delta)$.
-
-For any partition $X$, Lemma~\ref{lem:sample-difference} and
-$(2|v|-\delta)_+\le v^2/\delta$ give
-\[
- |(\widehat f_I-f)(X)-b_I|\le\delta d(X,A)+z_I/\delta .
-\]
-Apply this inequality to the selected answer $C$ and to $F$, use
-$\widehat f_I(C)\le\gamma\widehat f_I(F)$, and bound
-$d(C,A)\le f(C)+f(A)$ and $d(F,A)\le\operatorname{OPT}+f(A)$. It follows that
-\[
- (1-\delta)f(C)\le[\gamma+(3\gamma+2)\delta]\operatorname{OPT}+T_I .
-\]
-Since $\gamma\le2$, $k\delta^2\ge4$ and $\delta\le1/64$, the right
-side divided by $1-\delta$ is at most
-$(\gamma+12\delta)\operatorname{OPT}\le(\alpha+\varepsilon)\operatorname{OPT}$.
-This calculation includes a zero optimum.
-
-\emph{Updating the estimated costs.}
-Maintain all $m^2$ distances between input partitions, the averages
-$f(P_i)=m^{-1}\sum_j d(P_i,P_j)$, and the average over all input pairs. For distributions $X,Y$ on input indices,
-let $D(X,Y)$ be the expected distance between independent inputs from
-$X$ and $Y$. In this notation, identify a sample $I$ with the distribution
-that gives its positions equal weight, and let $M$ be the uniform
-distribution on all inputs. For each vertex pair, expanding the expected
-differences of its binary separation indicators gives the identity
-\[
- z_I=D(I,M)-\tfrac12D(I,I)-\tfrac12D(M,M).
-\]
-Hence $b_I$ and $z_I$ cost $O(k^2)$ table lookups and arithmetic
-operations per sample, including at an update when $A$ changes. The
-distances between input partitions take $O(m^2)$ expected amortized update time
-and $O((n+1)m^2)$ space by the cluster-intersection counts of
-Section~\ref{sec:preliminaries}.
-
-For each sample, maintain the $k$ distances used to estimate costs of each shift.
-Lemma~\ref{lem:dynamic-work} bounds the expected amortized work
-per sample by $O_{k,\nu}(1)$ and its space by $O_{k,\nu}(n+1)$.
-There are $(k!)^2m^2$ samples and their initialization can be
-charged to the first update. A query reads the selected sample
-and shift and looks up the labels there.
-
-Each fresh rounding attempt has its stated acceptance probability
-conditional on the previous history, so every update terminates
-almost surely. The random choices for hashing are private and independent of the
-rounding. Process vertices in insertion order and break ties by fixed
-rules so that the published answers do not depend on the hash layout.
-Conditional on the updates and rounding choices, the dictionary
-operations therefore have their usual expected amortized cost.
-This proves the running times when the adversary sees the published
-answers. The approximation inequality holds at every completed
-update. Finally $121/100-601/500=1/125$ gives the approximation ratio $1.21$.
-\end{proof}
+\input{dynamic.tex}
 
 Appendix~\ref{app:recourse} gives a lower bound on recourse per vertex over all updates
 for explicit output under deletions.
@@ -2248,7 +1753,7 @@ uniformly chosen position of the sample.
 \emph{Selecting a candidate.}
 Conditional on the sample, the mixture with weights $\beta$ and
 $1-\beta$ satisfies Theorem~\ref{floor:main}. By
-Lemma~\ref{thm:ensemble-transfer} with tolerance $\varepsilon/2$, the
+Lemma~\ref{lem:local.to.global} with tolerance $\varepsilon/2$, the
 better candidate of a trial has expected true cost at most
 $(1.419+\varepsilon/2)\operatorname{OPT}$. Use the selection procedure in
 Theorem~\ref{thm:ms-selection} with one instance ($U=1$), accuracy
@@ -2553,7 +2058,7 @@ Theorem~\ref{defer:maintenance} preserves the distribution of the Pivot
 candidate at each fixed update. Conditional on the sample, a mixture of the
 two candidates with weights $\beta$ and $1-\beta$ has expected approximation
 ratio on the sampled input partitions $\gamma=1.419$ by Theorem~\ref{floor:main}.
-Apply Lemma~\ref{thm:ensemble-transfer} with $\tau=\varepsilon/2$ to
+Apply Lemma~\ref{lem:local.to.global} with $\tau=\varepsilon/2$ to
 this mixture. At each fixed update the cheaper candidate has expected
 true cost at most $(1.419+\varepsilon/2)\operatorname{OPT}_t$.
 
@@ -3263,7 +2768,7 @@ which Lemma~\ref{lem:combine-bands} bounds by $\alpha+\nu$ times the
 optimum for the sampled input partitions. Take the least odd $k\ge25/\nu^2$. Enumerate
 the $(m k!)^2$ samples of Lemma~\ref{lem:finite-lists}. Uniform averaging
 over this family gives uniform, pairwise independent indices. The
-proof of Lemma~\ref{thm:ensemble-transfer} uses only unbiased sample
+proof of Lemma~\ref{lem:local.to.global} uses only unbiased sample
 means and the variance of each individual pair's separation estimate,
 which are unchanged under pairwise independence. The average true cost
 over all samples is therefore at most $(\alpha+2\nu)\operatorname{OPT}$.
@@ -3388,7 +2893,7 @@ $\lceil\rho^{-2}\rceil$ and $2\lceil\rho^{-2}\rceil$.
 For each trial draw a fresh sample of $k$ independent uniform original
 inputs and apply Lemma~\ref{lift:empirical}. The conditional expected
 approximation ratio on the sample is at most $601/500+6\rho$. Since
-$k\ge25/(\varepsilon/8)^2$, Lemma~\ref{thm:ensemble-transfer}
+$k\ge25/(\varepsilon/8)^2$, Lemma~\ref{lem:local.to.global}
 with tolerance $\varepsilon/8$ bounds the expected true cost by
 $(601/500+\varepsilon/4)\operatorname{OPT}$.
 Lemma~\ref{lem:select-simple} with $U=1$, $\delta=\varepsilon/32$

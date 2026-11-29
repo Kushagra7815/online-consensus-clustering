@@ -1,0 +1,592 @@
+\section{Offline Consensus Clustering}
+\label{sec:offline}
+\tienlong{I suggest we write this section as an offline consensus clustering algorithm for constantly many input, instead of a section for a fix sampled set of input permutations.}
+
+We now prove the offline approximation guarantee. We first restate the theorem.
+
+\OfflineMain*
+
+The proof has three parts. We first describe the decomposition of a sampled
+instance, then solve and round the resulting cluster LPs, and finally combine
+these ingredients to prove the offline theorem.
+
+\subsection{The Offline Algorithm}
+\label{sec:size-bands}
+
+The algorithm works with a small random sample of the input \clusterings.
+Fix an odd integer \(k\), and let
+\(
+    \sampleSet=(\inpcls{1},\ldots,\inpcls{k})
+\)
+be a sample drawn independently and uniformly with replacement. Throughout
+this subsection, \(\weight{e}\), \(\mweight{e}\), and \(\summweight\) refer to
+this sampled instance:
+\[
+    \weight{e}
+    =\frac{1}{k}\card{\{i:\inpcls{i}\text{ separates }e\}},
+    \qquad
+    \mweight{e}=\min\{\weight{e},1-\weight{e}\},
+    \qquad
+    \summweight=\sum_e \mweight{e}.
+\]
+
+\tienlong{Add the following (blue text) will make the analysis easier and clearer to read and write}
+
+{\color{blue}
+    % We say a pair $ (u,v) $ is a \emph{positive edge} if it is co-clustered in a strict majority of the sampled inputs, and a \emph{negative edge} otherwise.
+    % Equivalently, $ e $  is positive when $ \estweight{e}<1/2 $, and negative when $ \estweight{e} \geq 1/2 $.
+    Denote $ \weightminor{e} = 1 - \weight{e} $.
+
+ \clustering solution $ \outcls $ of~\cref{alg:offline} consists of \atom clusters $ \atomCls{\clslabel} $ and clusters $ \cls{C}_b $ for each group $ \group{b} $.
+    We decompose the cost of $ \outcls $ into:
+    \begin{align}
+        \cost(\outcls) \leq{}&
+        \underbrace{\sum_{\text{\atom cluster }\atomCls{\clslabel}} \weightminor( \atomCls{\clslabel}, V\setminus \atomCls{\clslabel} ) + \weight( \atomCls{\clslabel})}_{\PreClsCost} \\
+                             &+\underbrace{\sum_{b' < b} \weightminor(\group{b'}, \group{b})}_{\GroupCost} \\
+                             &+\underbrace{\sum_{b} \cost_{\group{b}}(\cls{C}_{b})}_{\BandSeedCost}.
+    \end{align}
+    The \PreClsCost consists of, for each \atom cluster $ \atomCls{\clslabel} $:
+    $ \weightminor( \atomCls{\clslabel}, V\setminus \atomCls{\clslabel} ) $ is the cost of separating the \atom cluster $ \atomCls{\clslabel} $ from the rest of vertices in $ V $,
+    and $\weight( \atomCls{\clslabel}) $ is the cost of grouping \atom sets in $ \atomCls{\clslabel} $ together.
+    ({\color{red} We are double counting the splitting cost but it is ok because we are upperbounding the cost})
+    This cost is analyzed in~\cref{lem:centers}.
+
+    The \GroupCost is the cost of splitting vertices into different groups, which is $ \weightminor{e} $ for each $ e \in \group{b'}\times \group{b} $, for any $ b' < b $.
+    This cost is analyzed in~\cref{lem:band-cuts}.
+
+    The \BandSeedCost is the cost of the clustering obtained from \BandSeed{} for each group $ \group{b} $.
+    This cost is analyzed in~\cref{subsec:cluster-lp}.
+}
+
+Because \(k\) is odd, no sampled pair has weight \(1/2\). We call a pair
+\emph{positive} if its endpoints are co-clustered in a strict majority of the
+sampled inputs.
+Equivalently, \(e\) is positive when \(\weight{e}<1/2\).
+
+For a vertex \(v\), define its \emph{label tuple} by
+\[
+    \clslabel(v)
+    =\bigl(\inpcls{1}(v),\ldots,\inpcls{k}(v)\bigr).
+\]
+The coordinates record the cluster labels of \(v\) in the sampled input
+\clusterings, in sample order. Thus two vertices have the same label tuple
+exactly when they are co-clustered in every sampled input. For each label
+tuple \(\ell\), its
+\emph{atom} is
+\[
+    \atomSet{\ell}=\{v\in V:\clslabel(v)=\ell\}.
+\]
+\tienlong{Azgor: when you polish, explain or do not use this term `label tuple` by AI}
+Let \(a_{\ell}=\card{\atomSet{\ell}}\), and let \(s_{\ell}\) be the largest
+size of a sampled input cluster containing \(\atomSet{\ell}\). These sizes
+are measured on the full sampled instance, before any vertices are removed.
+
+Fix \(0<\tol\leq 1/8\), and set
+\[
+    \theta=\frac{\tol}{64k^2},
+    \qquad
+    \lambda=\frac{\theta}{16},
+    \qquad
+    c=\frac{\theta}{3k}.
+\]
+The analysis permits estimates \(\widehat a_{\ell}\) and
+\(\widehat s_{\ell}\) that approximate \(a_{\ell}\) and \(s_{\ell}\) within
+a factor \(1+\lambda\). The offline algorithm uses the exact values; the
+more general formulation will also be used by the fully dynamic algorithm.
+Define
+\[
+    Q=\left\lceil\frac{64k^2}{\tol}\right\rceil,
+    \qquad
+    L=\left\lceil
+        \frac{16k(\log_2 Q+4)}{\tol}
+      \right\rceil,
+    \qquad
+    K=2^{L+2},
+    \qquad
+    \mu=\frac{\tol c}{128K}.
+\]
+
+One sampled trial proceeds as follows.
+
+\begin{enumerate}
+    \item \textbf{Form the atoms.}
+    Compute every nonempty \(\atomSet{\ell}\), together with
+    \(a_{\ell}\) and \(s_{\ell}\).
+
+    \item \textbf{Create the atom clusters.}
+    Select each atom satisfying
+    \[
+        \widehat s_{\ell}
+        \leq (1+\theta)\widehat a_{\ell}.
+    \]
+    Around every selected atom, form a cluster containing the atom and all
+    vertices that are positive neighbors of its vertices. We call this an
+    \emph{atom cluster}.
+    \tienlong{I suggest naming these selected sets \atom sets, and the clusters formed around these sets \atom clusters}
+    Lemma~\ref{lem:centers} shows that these
+    clusters are disjoint.
+
+    \item \textbf{Group the remaining atoms by scale.}
+    For every unselected atom, let
+    \(
+        r_{\ell}=\lfloor\log_2\widehat s_{\ell}\rfloor.
+    \)
+    Choose \(j\) uniformly from \(\{0,\ldots,L-1\}\), and assign the whole
+    atom to the group
+    \[
+        \group{b},
+        \qquad
+        b=\left\lfloor\frac{r_{\ell}+j}{L}\right\rfloor.
+    \]
+    Put \(q=bL-j\) and \(D_b=2^{q+L+1}\). Then every atom in
+    \(\group{b}\) satisfies \(s_{\ell}\leq D_b\leq Ks_{\ell}\).
+    Figure~\ref{fig:bands} illustrates the random shift.
+
+    \item \textbf{Solve the groups and combine their solutions.}
+    For every nonempty \(\group{b}\), run
+    \(
+        \BandSeed
+        (\group{b},\min\{D_b,\card{\group{b}}\},\mu)
+    \).
+    Return all atom clusters together with the clusters produced inside the
+    groups.
+\end{enumerate}
+
+Algorithm~\ref{alg:offline} summarizes the sampled trial. The complete
+offline algorithm runs independent trials and compares their outputs using
+freshly sampled input \clusterings, as specified in
+Lemmas~\ref{lem:select-simple} and~\ref{lem:offline-confidence}.
+
+\begin{algorithm}[htbp]
+\caption{\SampleSolve\ on fixed input partitions}
+\label{alg:offline}
+\begin{algorithmic}[1]
+\Require A sample of \(k\) inputs on \(V\) and tolerance \(\tol\)
+\State Compute the atoms, atom sizes, and sampled input-cluster sizes
+\State Form an atom cluster around each selected atom and remove its vertices
+\State Draw \(j\) uniformly from \(\{0,\ldots,L-1\}\) and form the groups
+       \(\group{b}\)
+\For{each nonempty group \(\group{b}\)}
+    \State \(\cls{C}_b\gets
+        \BandSeed
+        (\group{b},\min\{D_b,\card{\group{b}}\},\mu)\)
+\EndFor
+\State \Return the atom clusters and all clusters in the \clusterings
+       \(\cls{C}_b\)
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.56cm,y=0.77cm,font=\small]
+\foreach \shift/\row in {0/1,2/0}{
+  \node[left] at (-0.65,\row) {\(j=\shift\)};
+  \draw[gray!65] (-0.5,\row) -- (11.5,\row);
+  \foreach \a in {0,...,11}{
+    \pgfmathtruncatemacro{\band}{floor((\a+\shift)/4)}
+    \ifodd\band
+      \fill[blue!11] (\a-0.5,\row-0.23) rectangle (\a+0.5,\row+0.23);
+    \fi
+    \pgfmathtruncatemacro{\boundary}{mod(\a+\shift,4)}
+    \ifnum\boundary=0
+      \draw[gray!80] (\a-0.5,\row-0.24) -- (\a-0.5,\row+0.24);
+    \fi
+  }
+  \draw[blue!50!black,thick] (3,\row) -- (4,\row);
+  \fill[blue!50!black] (3,\row) circle[radius=2.2pt];
+  \fill[blue!50!black] (4,\row) circle[radius=2.2pt];
+}
+\foreach \a in {0,...,11}{\node[below] at (\a,-0.29) {\a};}
+\node at (5.5,-0.96) {\(r_{\ell}\)};
+\end{tikzpicture}
+\caption{Boundaries between the groups \(\group{b}\) for width \(L=4\).
+The marked pair has scales \(r_{\ell}=3\) and \(r_{\ell'}=4\).
+Shift \(j=0\) separates the pair, whereas shift \(j=2\) keeps it in one
+group.}
+\label{fig:bands}
+\end{figure}
+
+The next lemma justifies fixing the atom clusters and bounds the total scale
+of the vertices left for the LP stage.
+
+\begin{lemma}
+\label{lem:centers}
+The atom clusters are pairwise disjoint. Requiring all of them increases the
+cost of an optimum by at most \(4k^2\theta\summweight\). Moreover,
+\[
+    \sum_{u\text{ remaining}}s_{\clslabel(u)}
+    \leq \frac{2\summweight}{c}.
+\]
+\end{lemma}
+
+\begin{proof}
+The approximation bounds on the stored sizes imply
+
+\[
+    s_{\ell}\leq(1+2\theta)a_{\ell}
+    \quad\text{for a selected atom,}
+    \qquad
+    s_{\ell}>(1+\theta/2)a_{\ell}
+    \quad\text{for an unselected atom.}
+\]
+If two selected atoms shared a label in one sampled input, the cluster with
+that label would contain both atoms. The first inequality would then make
+each atom smaller than \(2\theta\) times the other, which is impossible.
+If a vertex were positive to two selected atoms, the two strict majorities of
+shared coordinates would intersect, so the selected atoms would share an
+input label. Hence the atom clusters are disjoint.
+
+Fix a selected atom \(\atomSet{\ell}\), and let \(Y_{\ell}\) be the vertices
+added to its atom cluster. Every pair incident to
+\(\atomSet{\ell}\) now takes its minimum-cost sampled decision. The union of
+the \(k\) sampled input clusters containing \(\atomSet{\ell}\) has at most
+\(2k\theta a_{\ell}\) vertices outside the atom. Every positive neighbor of
+a vertex in \(Y_{\ell}\) shares an input label with
+\(\atomSet{\ell}\), because two strict majorities of coordinates intersect.
+Thus a vertex in \(Y_{\ell}\) loses at most \(2k\theta a_{\ell}\) positive
+neighbors when it is moved, and it is co-clustered with at most that many
+other vertices outside the atom. The resulting increase is at most
+\(4k\theta a_{\ell}\card{Y_{\ell}}\).
+Every pair between \(\atomSet{\ell}\) and \(Y_{\ell}\) has sampled lower
+bound at least \(1/k\). Therefore this increase is at most \(4k^2\theta\)
+times the sum of \(\mweight{e}\) over those pairs. These charging pairs are
+disjoint for different selected atoms, so the total increase is at most
+\(4k^2\theta\summweight\).
+
+Now let \(u\in\atomSet{\ell}\) remain after the atom clusters are removed.
+Its largest sampled input cluster contains \(s_{\ell}-a_{\ell}\) vertices
+outside its atom. Each corresponding pair has lower bound at least \(1/k\),
+and the second size inequality gives
+\[
+    \sum_{v\neq u}\mweight{uv}
+    \geq \frac{s_{\ell}-a_{\ell}}{k}
+    \geq c s_{\ell}.
+\]
+Summing over all remaining vertices and using
+\(
+    \sum_u\sum_{v\neq u}\mweight{uv}=2\summweight
+\)
+proves the final claim.
+\end{proof}
+
+The random shift keeps atoms of comparable scale together with high
+probability. Atoms on very different scales may be separated, but their total
+contribution can be charged to \(\summweight\).
+
+\begin{lemma}
+\label{lem:band-cuts}
+Splitting any fixed \clustering of the remaining vertices along the group
+boundaries increases its sampled cost by at most
+\(\tol\summweight/8\) in expectation over the random shift. For every shift,
+\[
+    \sum_b \card{\group{b}}D_b
+    \leq \frac{2K\summweight}{c}.
+\]
+\end{lemma}
+
+\begin{proof}
+Only a positive pair that is co-clustered by the fixed solution can increase
+the cost. Vertices in the same atom are never separated. Consider distinct
+atoms \(\atomSet{\ell}\) and \(\atomSet{\ell'}\). If
+\(
+    s_{\ell}/s_{\ell'}\in[1/Q,Q]
+\), then
+\(
+    \lvert r_{\ell}-r_{\ell'}\rvert\leq\log_2Q+4
+\).
+The random shift separates their vertices with probability at most
+\((\log_2Q+4)/L\). A positive pair from distinct atoms has
+\(1\leq k\mweight{e}\), so all such pairs contribute at most
+\(\tol\summweight/16\) in expectation.
+
+Suppose instead that \(s_{\ell'}<s_{\ell}/Q\). Every sampled input cluster
+shared by the two atoms has size below \(s_{\ell}/Q\). Hence a vertex in
+\(\atomSet{\ell}\) has at most \(ks_{\ell}/Q\) relevant neighbors in atoms
+of this smaller scale. If it has any such neighbor, then
+\(a_{\ell}\leq s_{\ell'}<s_{\ell}/Q\), and its incident lower bound is at
+least
+\[
+    \frac{s_{\ell}-a_{\ell}}{k}
+    \geq \frac{s_{\ell}}{2k}.
+\]
+The number of these pairs is therefore at most
+\(4k^2\summweight/Q\leq\tol\summweight/16\). This proves the expected-cost
+bound. Finally, \(D_b\leq Ks_{\ell}\) for every vertex in
+\(\atomSet{\ell}\subseteq\group{b}\). Summing this inequality and applying
+Lemma~\ref{lem:centers} gives the deterministic bound.
+\end{proof}
+
+For a fixed shift, only pairs inside a group depend on the solution computed
+for that group. Every other pair has a fixed cost. This observation combines
+the group guarantees.
+
+\begin{lemma}
+\label{lem:combine-bands}
+Fix the sample and size estimates before drawing the random shift. Suppose
+that, for each shift and each group \(\group{b}\), the algorithm returns a
+\clustering with expected sampled cost at most
+\[
+    \alpha\,\OPT_{\group{b}}+\xi_b,
+    \qquad 1\leq\alpha\leq2,
+\]
+where \(\sum_b\xi_b\leq\tol\summweight/8\). Combining the group solutions
+with the atom clusters has expected sampled cost at most
+\((\alpha+\tol)\OPT\).
+\end{lemma}
+
+\begin{proof}
+For a fixed shift, the sum of the group optima and the cost of all fixed pairs
+is the optimum subject to the atom clusters and group boundaries. The fixed
+pairs have nonnegative cost, so multiplying their cost by \(\alpha\) can only
+increase the upper bound. Lemmas~\ref{lem:centers}
+and~\ref{lem:band-cuts} increase the expected restricted optimum by at
+most
+\[
+    \left(4k^2\theta+\frac{\tol}{8}\right)\summweight.
+\]
+Including the additive group errors, the loss above
+\(\alpha\OPT\) is at most
+\[
+    \left[
+        \alpha\left(4k^2\theta+\frac{\tol}{8}\right)
+        +\frac{\tol}{8}
+    \right]\summweight
+    \leq \tol\,\OPT,
+\]
+where the last inequality uses the definition of \(\theta\) and
+\(\summweight\leq\OPT\).
+\end{proof}
+
+\subsection{The Cluster LP}\label{subsec:cluster-lp}
+
+We next solve a group \(\group{b}\). For every possible cluster
+\(S\subseteq\group{b}\), the cluster LP has a variable \(z_S\geq0\). For
+vertices \(u,v\in\group{b}\), define the fractional separation
+\[
+    x_{uv}=1-\sum_{S\supseteq\{u,v\}}z_S.
+\]
+The LP is
+\[
+\begin{aligned}
+    \text{minimize}\quad
+        &\sum_{u<v}
+          \bigl[\weight{uv}+(1-2\weight{uv})x_{uv}\bigr],\\
+    \text{subject to}\quad
+        &\sum_{S\ni u}z_S=1 &&\text{for every }u\in\group{b},\\
+        &z_S\geq0 &&\text{for every }S\subseteq\group{b}.
+\end{aligned}
+\]
+Every integral \clustering is feasible: set \(z_S=1\) for each of its
+clusters and set all other variables to zero.
+We use the cluster LP and cluster-based rounding for correlation
+clustering~\cite{CCLLNV2024,clusterLP25}.
+
+We round a fractional solution using a mixture of three distributions.
+
+\begin{enumerate}
+    \item In \emph{cluster-based rounding}, assign every set \(S\) with
+    \(z_S>0\) an independent exponential priority of rate \(z_S\). Process
+    the sets in priority order, and assign each vertex to the first set that
+    contains it. A pair at fractional distance \(x\) is separated with
+    probability \(2x/(1+x)\).
+
+    \item Choose one of the \(k\) sampled input \clusterings uniformly.
+
+    \item Run \Pivot{}. Choose a uniform unassigned vertex \(r\), form
+    a cluster containing \(r\) and every remaining vertex \(v\) satisfying
+    \[
+        4\weight{rv}+x_{rv}<\frac52,
+    \]
+    remove that cluster, and repeat.
+\end{enumerate}
+
+The next lemma analyzes this mixture. Its proof uses the stronger factor
+\(601/500=1.202\), leaving room for the sampling and maintenance losses in
+the final \(1.21+\varepsilon\) guarantee.
+
+\begin{lemma}
+\label{lp:hybrid}
+The three rounding distributions have a mixture whose expected cost is at
+most \(601/500\) times the cluster-LP value. On a sample of \(k\) inputs and
+\(s\) vertices, if each vertex belongs to at most \(h_0\) sets with positive
+LP weight, the \Pivot{} candidate can be generated in
+\(2^{O(k+h_0)}s\) expected time.
+\end{lemma}
+
+\begin{proof}
+Let
+\[
+    \alpha=\frac{601}{500},
+    \qquad
+    u=\frac{\alpha}{2},
+    \qquad
+    v=\alpha-1,
+    \qquad
+    w=1-u-v=\frac{197}{1000}.
+\]
+Choose cluster-based rounding, a uniform sampled input, and \Pivot{}
+with probabilities \(u,v,w\), respectively. Both \(\weight{\cdot}\) and
+\(x_{\cdot}\) satisfy the triangle inequalities. For \(x\), this follows
+because \(x_{ij}\) is half the total LP weight of sets containing exactly one
+of \(i,j\).
+
+For a pair with distances \(d\) and \(x\), put \(y=x^2/(1+x)\). Its LP cost
+is \(d+(1-2d)x\), its expected cluster-rounding cost is
+\(d+(1-2d)2x/(1+x)\), and its expected cost in a uniform sampled input is
+\(2d(1-d)\). Subtracting \(u\) times the second cost and \(v\) times the
+third from \(\alpha\) times the LP cost leaves
+\[
+    F(d,x)=wd+2vd^2+\alpha(1-2d)y.
+\]
+We show that the expected \Pivot{} cost is at most
+\(\sum_e F(\weight{e},x_e)/w\).
+
+For this proof only, call an edge \emph{LP-positive} when
+\(4d+x<5/2\), and \emph{LP-negative} otherwise. First,
+\(F(d,x)/w\) is at least \(d\) on an LP-positive edge and at least \(1-d\)
+on an LP-negative edge. For an LP-positive edge with \(d\leq1/2\), this is
+immediate from \(F-wd\geq0\). If \(d>1/2\), then \(x<1/2\), \(y\leq1/6\),
+and \(2d-1\leq d^2\), so
+\(F-wd\geq(2v-\alpha/6)d^2\geq0\). For an LP-negative edge,
+\[
+    F-w(1-d)=2vd^2+(1-2d)(\alpha y-w).
+\]
+If \(d<1/2\), then \(x\geq1/2\) and \(\alpha y\geq\alpha/6\geq w\).
+If \(d\geq1/2\), use \(\alpha y-w\leq\alpha/2-w=2v\) and
+\(2d-1\leq d^2\).
+
+Now consider a triangle whose first two edges are LP-positive and whose third
+edge is LP-negative. Summed over its three possible pivots, the opposite-edge
+decisions cost
+\((1-d_1)+(1-d_2)+d_3\). The exact rational certificate in
+Appendix~\ref{app:hybrid} proves that, for all \(d_i,x_i\) satisfying the two sets of
+triangle inequalities and these signs,
+\[
+    \sum_{i=1}^3 F(d_i,x_i)
+    \geq w(2-d_1-d_2+d_3).
+\]
+
+Fix the vertices still unassigned at some \Pivot{} step. Sum, over all
+possible pivots, the costs of the pair assignments determined in that step.
+Pairs incident to the pivot, and all decisions consistent with an edge's
+sign, satisfy the individual bound above. Every other decision belongs to a
+triangle with two LP-positive edges and one LP-negative edge, and the
+triangle inequality above bounds its three possible contributions. Averaging
+over the pivot bounds the expected cost of the step by the expected
+\(F/w\)-mass of the pairs decided in that step. Each pair is decided exactly
+once, so the bound telescopes over the execution. Adding the other two
+rounding costs proves the approximation ratio.
+
+For the implementation, attach two kinds of weighted keys to every vertex:
+its \(k\) pairs (sample coordinate, input label), each of weight \(4/k\), and
+the identifiers of its incident LP sets, with weights \(z_S\). A pair has
+common-key weight
+\[
+    4(1-d)+(1-x),
+\]
+which exceeds \(5/2\) exactly when it is LP-positive. For each vertex,
+enumerate the subsets of its keys whose total weight exceeds \(5/2\), and
+store the vertex in the corresponding lists. Scanning a pivot's lists finds
+exactly its LP-positive neighbors; duplicates are ignored. Remove every
+assigned vertex from all its lists. A vertex has at most
+\(2^{k+h_0}\) list entries, and all are removed at its first scan, giving the
+claimed expected time.
+\end{proof}
+
+The full cluster LP has one variable for every subset of a group. To obtain
+linear time at fixed accuracy, we restrict it to a bounded family of
+candidate clusters. First group vertices that agree in a majority of the
+sampled positions. Within each such group, retain only frequent input labels
+and partition the vertices by the retained label tuples. Candidate clusters
+are unions of the resulting parts. Lemma~\ref{lem:band-packing} proves that this restriction
+loses only the allowed additive error.
+
+\begin{lemma}
+\label{band:linear-seed}
+Fix an odd \(k\) and \(0<\sigma<1\). Consider a sample of \(k\) input
+\clusterings on \(s\) vertices in which every input cluster has size at most
+\(D\). Then \BandSeed{} returns an explicit \clustering of
+expected sampled cost at most
+\[
+    \frac{601}{500}\,\OPT+\sigma sD.
+\]
+It uses \(O_{k,\sigma}(s)\) expected time and \(O_{k,\sigma}(s)\) words.
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:band-packing} constructs feasible fractional weights of cost at most
+\[
+    \OPT+\frac{500\sigma}{601}sD.
+\]
+Every vertex belongs to a bounded number of positive-weight sets, and all
+weights are multiples of \(1/J\) for an integer \(J\) depending only on
+\(k,\sigma\). Applying Lemma~\ref{lp:hybrid} gives the stated expected
+cost.
+
+It remains to implement cluster-based rounding in linear time. Group the LP
+sets by the integer rate \(Jz_S\). At each step, choose a rate class with
+probability proportional to its rate times its current size, and then remove
+a uniform set from that class. This produces the same order as independent
+exponential priorities. There are \(J\) classes and only
+\(O_{k,\sigma}(s)\) vertex--set memberships. Together with
+Lemma~\ref{lp:hybrid}, this implements all three rounding distributions
+within the stated time and space.
+\end{proof}
+
+For later use, Appendix~\ref{app:deterministic-seed} derandomizes the
+fixed-sample construction. It enumerates the pairwise-independent samples of
+Lemma~\ref{lem:finite-lists} and all shifts. Appendix~\ref{app:near-linear}
+gives an alternative near-linear implementation with singly exponential
+dependence on the inverse accuracy.
+
+\subsection{Proof of the Offline Theorem}
+
+We now combine the sampled-instance guarantee, the sampling lemmas from
+Section~2.2, and the candidate-selection procedure.
+
+\begin{proof}[Proof of Theorem~\ref{off:linear}]
+Set \(\tol=\varepsilon/8\), and let \(k\) be the least odd integer at least
+\(25/\tol^2\). Draw \(k\) input \clusterings independently and uniformly.
+For a fixed sample, Lemma~\ref{band:linear-seed} bounds the expected cost
+inside each group \(\group{b}\) by
+\[
+    \frac{601}{500}\,\OPT_{\group{b}}
+    +\mu\card{\group{b}}D_b.
+\]
+Lemma~\ref{lem:band-cuts} gives
+\[
+    \sum_b \mu\card{\group{b}}D_b
+    \leq \frac{2\mu K}{c}\summweight
+    \leq \frac{\tol}{8}\summweight.
+\]
+Lemma~\ref{lem:combine-bands} therefore gives expected approximation ratio
+\(601/500+\tol\) on the sampled instance.
+Lemma~\ref{lem:local.to.global} transfers this guarantee
+to the original inputs and increases the expected ratio to at most
+\(601/500+2\tol\).
+
+One sampled trial takes \(O_{k,\tol}(n)\) expected time. Hashing the sampled
+label tuples and input labels computes all atom and input-cluster sizes in that
+time. Every vertex checks the selected atom in each of its \(k\) sampled
+input clusters to find its atom cluster, if any. The values
+\(\lfloor\log_2 z\rfloor\) for \(1\leq z\leq n\) can be tabulated in linear
+time, and Lemma~\ref{band:linear-seed} uses linear time in the total size
+of the groups at fixed accuracy.
+
+Apply Lemma~\ref{lem:select-simple} with one fixed instance, comparison accuracy
+\(\delta=\varepsilon/32\), and failure probability \(1/10\). Since
+\(601/500+2\tol=601/500+\varepsilon/4\), the selected candidate has ratio at
+most \(601/500+\varepsilon/2\) with probability at least \(9/10\), and the
+expected time remains \(O_{\varepsilon}(n)\).
+Lemma~\ref{lem:offline-confidence} amplifies this to
+success probability \(1-\zeta\), using \(O(\log(2/\zeta))\) expected calls
+and \(O_{\varepsilon}(\log(2/\zeta))\) expected distance evaluations. Each
+distance evaluation takes \(O(n)\) expected time, so the total expected time
+is
+\[
+    O_{\varepsilon}\bigl(n\log(2/\zeta)\bigr).
+\]
+The amplified ratio is at most \(601/500+\varepsilon\), which is stronger
+than \(1.21+\varepsilon\). Taking total slack \(1/125\) gives the fixed
+factor \(1.21\) used elsewhere in the paper. This proves the theorem.
+\end{proof}

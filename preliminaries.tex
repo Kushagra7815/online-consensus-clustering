@@ -11,26 +11,31 @@ For two \clusterings $ \cls{C}, \cls{P} $ of a set $ V $, their distance $ \dist
 \begin{align}
     \dist{\cls{C}, \cls{P}} = \card{\{ u,v \}\subset V:\ u,\ v \text{ are co-clustered in exactly one of } \cls{C} \text{ or } \cls{P}} \nonumber
 \end{align}
+We remark that this distance is a metric, enabling us to use the triangle inequality.
 For any subset $ V'\subseteq V $, let $ \cls{C}|_{V'} $ denote the restriction of $ \cls{C} $ to $ V' $.
 
 \paragraph{Consensus Clustering Problem.}\label{par:consensus_clustering_} % (fold)
 Given $ m $ \clusterings $ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} $ of a vertex set $ V $ as input, \emph{consensus clustering problem} seeks a \clustering $ \cls{C} $ of $ V $ that minimizes the \emph{cost} function
 \begin{align}
-    \cost_{ V }(\cls{C}) = \dfrac{1}{m} \sum_{i=1}^{m} \dist{\cls{C}, \inpcls{i}} .\nonumber
+    \cost(\cls{C}) = \dfrac{1}{m} \sum_{i=1}^{m} \dist{\cls{C}, \inpcls{i}} .\nonumber
 \end{align}
-The subscript $ V $ is omitted when the vertex set is clear from context.
-
-We denote by $ \OPT = \min_{\cls{C}:\ \cls{C} \text{ is a \clustering\ } \text{ of } V}\cost(\cls{C}) $ the optimal cost of the consensus clustering problem on the given input \clusterings.
+Let $ \optcls  $ be an optimal solution and let $ \OPT = \cost(\optcls) $ be the optimal cost.
 A clustering $ \cls{C} $ of $ V $ is $ \alpha $-approximation to $ \OPT $ if $ \cost_{V}(\cls{C}) \leq \alpha \OPT $.
+
+The cost of a \clustering $ \cls{C} $ restricted to a subset $ V' \subseteq V $ is defined as $ \cost_{V'}(\cls{C}) = \dfrac{1}{m} \sum_{i=1}^{m} \dist{\cls{C}|_{V'}, \inpcls{i}|_{V'}} $.
+We denote by $ \OPT_{V'} = \cost_{V'}(\optcls) $ the cost of $ \optcls $ restricted to $ V' $.
 % paragraph Consensus Clustering. (end)
 
-For a pair of vertices $ e=\{u,v\} $, its weight $ \weight{e}= \weight{uv} $ is the fraction of input \clusterings that separate its $ u $ and $ v $.
+For a pair of vertices $ e=\{u,v\} $, its weight $ \weight{e}= \weight{uv} := \frac{1}{m}\card{\{i:\inpcls{i}\text{ separates }e\}} $ is the fraction of input \clusterings that separate its $ u $ and $ v $.
 We remark that $ \weight{uv} $ satisfies the triangle inequality.
 That is, $ \weight{uv} \leq \weight{uw} + \weight{wv} $, for any three vertices $ u,v,w \in V $.
+We abuse the notation and write $ \weight( A,B ) = \sum_{u\in A, v\in B} \weight{uv} $ for any two disjoint sets of vertices $ A,B \subseteq V $, and $ \weight(A) = \sum_{\{ u,v \}\subset A} \weight{uv} $ for any $ A \subseteq V $.
+Let $ \weightminor{e} = 1 - \weight{e} $.
+We also write $ \weightminor(A,B) = \sum_{u\in A, v\in B} \weightminor{uv} $ and $ \weightminor(A) = \sum_{\{ u,v \}\subset A} \weightminor{uv} $.
 
-For any \clustering $ \cls{C} $, $ e = \{ u,v \} $ contributes $ \weight{e} $ to $ \cost(\cls{C}) $ if $ \cls{C} $ assigns its endpoints to the same cluster, and $ 1- \weight{e} $ otherwise.
-The sum $ \summweight = \sum_{e} \min(\weight{e}, 1-\weight{e}) $ over all unordered pairs $ e $ is therefore a lower bound on the optimal cost $ \OPT $.
-Denote $ \mweight{e} = \min(\weight{e}, 1-\weight{e}) $.
+For any \clustering $ \cls{C} $, $ e = \{ u,v \} $ contributes $ \weight{e} $ to $ \cost(\cls{C}) $ if $ \cls{C} $ assigns its endpoints to the same cluster, and $ \weightminor{e} $ otherwise.
+Let $ \mweight{e} = \min(\weight{e}, \weightminor{e}) $.
+The sum $ \summweight = \sum_{e} \mweight{e} $ over all unordered pairs $ e $ is therefore a lower bound on the optimal cost $ \OPT $.
 
 \tienlong{Rememeber to use throughout either identifier or labels}
 \subsection{Online and Dynamic Settings}\label{sub:online_and_dynamic_settings} % (fold)
@@ -39,7 +44,7 @@ In online and dynamic settings, we work with a label-based representation of clu
 In particular, in an input \clustering, each vertex is assigned a label so that two vertices are co-clustered if and only if they have the same label.
 In other words, all vertices in the same cluster are assigned the same label, and vertices in different clusters are assigned different labels.
 
-Given a label-based representation of a \clustering $ \cls{C} $, the notation $ \cls{C}(v) $ denotes the label of vertex $ v $ in $ \cls{C} $.
+Given a label-based representation of a \clustering $ \cls{C} $, the notation $ \cls{C}(v) $ denotes the label of vertex $ v $ in $ \cls{C} $, and $ \cls{C}_{\ell} $ denotes a cluster of $ \cls{C} $ with label $ \ell $.
 
 \paragraph{Fully Dynamic Setting.}\label{par:fully_dynamic_setting} % (fold)
 Initially, we start with an empty graph (empty vertex set).
@@ -74,6 +79,7 @@ That is $ \recourse{v} = \sum_{t' > t} \idc{\outcls{t'}(v) \neq \outcls{t'-1}(v)
 We distinguish between two types of adversaries: oblivious and adaptive.
 For each input instance, an \emph{oblivious adversary} fixes the entire sequence of updates (unknown to the algorithm) in advance.
 In contrast, an \emph{adaptive adversary} can choose the next update based on the algorithm's previous outputs \tienlong{and possibly its internal randomness}.
+We refer to the sequence of vertex updates (insertions and deletions) made by an oblivious or adaptive adversary as an oblivious or adaptive sequence of updates, respectively.
 % paragraph Oblivious vs Adaptive Adversaty (end)
 
 % subsection Online and Dynamic Settings (end)
@@ -107,119 +113,165 @@ We treat a reinserted vertex as a new vertex.
 We use a word RAM with counters and identifiers stored in a constant number of words at fixed accuracy.
 Dynamic perfect hashing gives worst-case constant lookup time and expected amortized constant time for insertions and deletions~\cite{Dietzfelbinger1994}. }
 
-\subsection{Sampling input \clusterings and selecting a candidate}
-\label{sec:ensemble-transfer}
+\subsection{Local-vs-Global Arguments}
+\label{subsec:local.global}
+We present technical lemmas demonstrating the relation between the cost of a \clustering on the entire input set (global) and the cost of a \clustering on a constant size sampled subset of the input set (local).
+This connection enables us to focus on designing and analyzing consensus clustering algorithms for input instances containing only $ k $ \clusterings, for any constant $ k $.
 
-Unless specified otherwise, sample input indices independently and
-uniformly with replacement. Repetitions are allowed, and we retain the
-order of the sampled indices. Associate each vertex with the ordered tuple of its cluster identifiers
-in the corresponding input \clusterings. Let
-$\estcost$ denote the average cost over these \clusterings, and let
-$\estweight{e}$ be the fraction of them separating pair $e$. A
-\emph{candidate} is a \clustering produced by a run of an algorithm.
-To compare candidates, independently sample further input \clusterings
-and estimate the candidates' average distances to them. Only the pairs
-on which two candidates disagree can affect the error in their
-estimated cost difference.
+Throughout this section, let $ \sampleSet $ be a multiset of $ k $ input \clusterings sampled independently and uniformly with replacement from $ \{ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} \} $.
+For any subset $ W \subseteq V $, and a \clustering $ \cls{C} $ of $ V $, $ \estcost_{W}(\cls{C}) $ approximates the cost of $ \cls{C} $ restricted to $ W $, estimated via $ \sampleSet $:
+\begin{align}
+    \estcost_{W}(\cls{C}) = \dfrac{1}{k} \sum_{\cls{P} \in \sampleSet} \dist{\cls{C}|_{W}, \cls{P}|_{W}} .\nonumber
+\end{align}
+The estimated weight $ \estweight{e} $ is the fraction of \clusterings in $ \sampleSet $ separating pair $ e $.
+We also view $ \estcost $ and $ \estweight $ as the cost function and weight of a consensus clustering problem with the input instance $ \sampleSet $.
+\begin{fact}\label{fact:triangle.inequality.with.cost}
+    For any two \clusterings $ \cls{C} $, $ \cls{F} $: $ \dist{\cls{C}, \cls{F}} \leq \cost(\cls{C}) + \cost(\cls{F}) $, and $ \dist{\cls{C}, \cls{F}} \leq \estcost(\cls{C}) + \estcost(\cls{F}) $.
+\end{fact}
 
+For any $ \delta>0 $, let $ R(V):=\sum_{e\in\binom{V}{2}}\left(2\card{\estweight{e}-\weight{e}}-\delta\right)_{+} $, where $ (x)_{+}=\max\{x,0\} $.
+
+The following lemma bounds  error in the estimated cost difference between two \clusterings.
 \begin{lemma}\label{lem:sample-difference}
-On a fixed vertex set $V$, let $\estweight{e}$ denote the separation
-fraction in a sample of $k$ independently sampled inputs. For $\delta>0$,
-let
-\[
- R(V)=\sum_{e\subseteq V,\ |e|=2}(2|\estweight{e}-\weight{e}|-\delta)_+,
- \qquad (x)_+=\max\{x,0\}.
-\]
-For any subset $W\subseteq V$ and \clusterings $C,F$ of $W$,
-\[
- \big|(f_W(C)-f_W(F))-(\estcost_W(C)-\estcost_W(F))\big|
- \le \delta \dist{C,F}+R(V).
-\]
-Moreover, $\expt{R(V)}\le\operatorname{OPT}_V/(k\delta)$.
+    For any subset $ W\subseteq V $ and any two \clusterings $ \cls{C} $ and $ \cls{F} $ of $ V $, we have
+    \begin{align}
+        \card{(\cost_W(\cls{C})-\cost_W(\cls{F}))-(\estcost_W(\cls{C})-\estcost_W(\cls{F}))} \le \delta\dist{\cls{C},\cls{F}}+R(V). \nonumber
+    \end{align}
 \end{lemma}
 \begin{proof}
-Only pairs on which $C$ and $F$ disagree contribute to the difference.
-Each contributes at most $2|\estweight{e}-\weight{e}|$ in absolute value.
-Apply $(2|x|-\delta)_+\le x^2/\delta$ and the variance of each sampled
-fraction to obtain
-\[
- \expt{R(V)}\le\frac{1}{k\delta}\sum_e \weight{e}(1-\weight{e})
- \le\frac{\operatorname{OPT}_V}{k\delta}.
-\]
-The last inequality uses $\weight{e}(1-\weight{e})\le \mweight{e}$ for each pair.
+    We write $ \cls{C}(e) = 1 $ if $ e $ is separated in $ \cls{C} $, and $ \cls{C}(e) = 0 $ otherwise.
+    Then $ \cost_{W}(\cls{C}) = \sum_{e\in \binom{W}{2}}\cls{C}(e)(1-\weight{e}) + (1-\cls{C}(e))\weight{e} $ and $ \estcost_{W}(\cls{C}) = \sum_{e\in \binom{W}{2}}\cls{C}(e)(1-\estweight{e}) + (1-\cls{C}(e))\estweight{e} $.
+    It follows that
+    \begin{align}
+        \card{(\cost_W(\cls{C})-\cost_W(\cls{F}))-(\estcost_W(\cls{C})-\estcost_W(\cls{F}))}
+        &= \card{
+            \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)=1\\ \cls{F}(e)=0}} 2(\estweight{e}-\weight{e})
+            + \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)=0\\ \cls{F}(e)=1}} 2(\weight{e}-\estweight{e})
+        } \nonumber \\
+        &\le \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} 2\card{\estweight{e}-\weight{e}} \nonumber \\
+        &\le \sum_{e\in \binom{W}{2}} (2\card{\estweight{e} - \weight{e}} - \delta) + \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} \delta  \nonumber \\
+        &\le R(V) + \delta \dist{\cls{C},\cls{F}}. \nonumber
+    \end{align}
 \end{proof}
 
-The next lemma bounds the expected approximation ratio on all input
-\clusterings in terms of the ratio on a sample.
-
-\begin{lemma}\label{thm:ensemble-transfer}
-Let $1\le\gamma\le2$ and $0<\tau\le1$. If an algorithm has conditional
-expected approximation ratio $\gamma$ on every collection of
-$k\ge25/\tau^2$ sampled input \clusterings, its expected approximation ratio on the original instance
-is at most $\gamma+\tau$.
+\begin{lemma}\label{lem:expected.R.V.is.bounded}
+    $ \expt{R(V)}\le\OPT_V/(k\delta) $.
 \end{lemma}
 \begin{proof}
-Fix a fixed optimal \clustering $F$. Lemma~\ref{lem:sample-difference} bounds the
-error even when $C$ depends on the sampled input \clusterings. The \clustering triangle
-inequality gives $d(C,F)\le\estcost(C)+\estcost(F)$.
-Taking expectations and using $\expt{\estcost(F)}=\operatorname{OPT}$
-yields
-\[
- \expt{\cost(C)}\le
- \bigl(\gamma+\delta(\gamma+1)+1/(k\delta)\bigr)\operatorname{OPT}.
-\]
-Take $\delta=\tau/6$ and use the bound on $k$.
+    For each pair $ e $, $ \left(2\card{\estweight{e} - \weight{e}} - \delta\right)_{+} \le \frac{( \estweight{e}-\weight{e} )^{2}}{\delta} $.
+    Moreover, $ \expt{( \estweight{e}-\weight{e} )^{2}} = \frac{\weight{e}(1-\weight{e})}{k} $.
+    Therefore, by linearity of expectation,
+    \begin{align}
+        \expt{R(V)} = \sum_{e\in\binom{V}{2}} \expt{\left(2\card{\estweight{e} - \weight{e}} - \delta\right)_{+}} \le \sum_{e\in\binom{V}{2}} \frac{\weight{e}(1-\weight{e})}{k\delta} \le \frac{\OPT_V}{k\delta}. \nonumber
+    \end{align}
 \end{proof}
 
-We will also use a deterministic family of short sequences of input indices. Pairwise
-independence suffices in Lemma~\ref{thm:ensemble-transfer}, since its
-proof uses only the first two moments of the separation fractions.
-
-\begin{lemma}\label{lem:finite-lists}
-For any positive integer $k$, one can enumerate $(m k!)^2$ sequences of
-$k$ input indices such that a uniformly chosen sequence has pairwise
-independent, uniformly distributed entries.
+The next lemma gives a reduction from consensus clustering with an arbitrary number of input \clusterings to consensus clustering with a constant number of input \clusterings, with an arbitrarily small additive loss in the expected approximation ratio.
+\begin{lemma}\label{lem:local.to.global}
+    Let $ 1\le\gamma\le2 $ and $ 0<\tau\le1 $, and fix an integer $ k\ge25/\tau^2 $.
+    Suppose there is an algorithm $ \localAlg $ with expected approximation ratio $ \gamma $ on every instance with $ k $ input \clusterings, and expected running time $ \runtime{n,k}[\localAlg] $.
+    Then, there is an algorithm $ \globalAlg $ that, given any $ m $ \clusterings, for arbitrary $ m $, finds a \clustering $ \outcls $ with expected approximation ratio $ \approxFactor{1} = \gamma + \tau $, in expected time $ O(k+\runtime{n,k}[\localAlg]) $.
 \end{lemma}
 \begin{proof}
-Set $w=k!$ and $N=mw$. Enumerate $a,b$ modulo $N$ and use input
-$1+\lfloor((a+ib)\bmod N)/w\rfloor$ at position $0\le i<k$.
-Conditional on $a+ib$ modulo $N$, the residue $a+jb$ is uniform
-in a congruence class modulo $\gcd(|j-i|,N)$. If $i\ne j$, this
-divisor divides $w$, so each interval of $w$ residues contains the
-same number of elements of that class.
+    Fix an optimal solution $ \optcls $ to the instance $ \{ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} \} $, and let $ \OPT = \cost(\optcls) $ be its cost.
+
+    Consider the following algorithm: sample $ k $ input \clusterings independently and uniformly with replacement to form a multiset $ \sampleSet $.
+    Run $ \localAlg $ on $ \sampleSet $ to obtain a \clustering $ \outcls $.
+    Output $ \outcls $.
+
+    \noindent\textbf{Approximation Ratio.} We claim that $ \expt{\cost(\outcls)} \leq (\gamma + \tau) \OPT $.
+
+    Let $ \estcost $ be the cost function on $ \sampleSet $ and let $ \est{\OPT} $ be its minimum.
+    Conditional on $ \sampleSet $, the guarantee of $ \localAlg $ gives $ \expt{\estcost(\outcls) \mid \sampleSet} \leq \gamma\est{\OPT} \leq \gamma\estcost(\optcls) $.
+    Since $ \optcls $ is fixed before sampling, $ \expt{\estcost(\optcls)}=\cost(\optcls)=\OPT $.
+    Taking expectations therefore gives $ \expt{\estcost(\outcls)} = \expt{\expt{\estcost(\outcls)|\sampleSet}}\leq\gamma\OPT $.
+
+    Fix $ \delta>0 $ and apply~\cref{lem:sample-difference} to the output $ \outcls $ and the fixed optimum $ \optcls $, we obtain
+    \begin{align}
+        (\cost(\outcls)- \cost(\optcls))-(\estcost(\outcls)-\estcost(\optcls)) \le \card{(\cost(\outcls)-\cost(\optcls))-(\estcost(\outcls)-\estcost(\optcls))} \leq \delta\dist{\outcls,\optcls}+R(V). \nonumber
+    \end{align}
+    Adding $ \estcost(\outcls)-\estcost(\optcls) $ to both sides gives $ \cost(\outcls)-\cost(\optcls) \leq \estcost(\outcls)-\estcost(\optcls)+\delta\dist{\outcls,\optcls}+R(V)$.
+
+    Using~\cref{fact:triangle.inequality.with.cost} and the notation $ \OPT = \cost( \optcls ) $, we have
+    \begin{align*}
+        \cost(\outcls)
+        &\leq \OPT+\estcost(\outcls)-\estcost(\optcls)
+            +\delta\bigl(\estcost(\outcls)+\estcost(\optcls)\bigr)+R(V) \\
+        &= \OPT+(1+\delta)\estcost(\outcls)-(1-\delta)\estcost(\optcls)+R(V).
+    \end{align*}
+    Taking expectations and using~\cref{lem:expected.R.V.is.bounded}, it follows that
+    \begin{align}
+        \expt{\cost(\outcls)}
+        &\leq \OPT+(1+\delta)\expt{\estcost(\outcls)}-(1-\delta)\expt{\estcost(\optcls)}+\expt{R(V)} \nonumber \\
+        &\leq \OPT+(1+\delta)\gamma\OPT-(1-\delta)\OPT+\frac{\OPT}{k\delta} \nonumber \\
+        &= \left(\gamma+\delta(\gamma+1)+\frac{1}{k\delta}\right)\OPT. \nonumber
+    \end{align}
+    Set $ \delta=\tau/5 $.
+    Since $ \gamma\leq 2 $, we have $ \delta(\gamma+1)\leq 3\tau/5 $, and since $ k\geq 25/\tau^2 $, we have $ 1/(k\delta)=5/(k\tau)\leq\tau/5 $.
+    Thus $ \expt{\cost(\outcls)}\leq(\gamma+4\tau/5)\OPT\leq(\gamma+\tau)\OPT $, as claimed.
+
+    \noindent\textbf{Running Time.} The algorithm samples $ k $ input \clusterings in $ O(k) $ time and runs $ \localAlg $ once on the sampled instance.
+    The expected running time of $ \localAlg $ is $ \runtime{n,k}[\localAlg] $.
+    Hence, the expected running time of the algorithm is $ O(k+\runtime{n,k}[\localAlg]) $.
 \end{proof}
 
-Generate candidates using independently sampled input \clusterings and
-independent rounding. To compare them, independently sample further
-input \clusterings and use the same \clusterings to estimate all candidate
-costs. The resulting cost-difference estimates suffice to select the
-candidate with the smallest estimated cost.
+\paragraph{Boosting.}\label{par:boosting} % (fold)
+We present standard techniques to amplify an expected approximation guarantee into one that holds with constant probability, at the cost of a small additive loss in the approximation ratio.
+The idea is to run the algorithm multiple times and select the best solution among the candidates.
+To ensure efficient running time, instead of computing the cost of each candidate on the entire input, we estimate its cost on an evaluation set $ \evaluationSet $, which is sampled once at the beginning of the algorithm, independently and uniformly at random from the input \clusterings.
+We remark that this evaluation set method was developed in~\cite{indyk1999sublinear, indyk2001high}.
 
 \begin{lemma}\label{lem:select-simple}
-Suppose each trial has expected approximation ratio $\gamma$ at
-each of $U\ge1$ fixed instances, where $1\le\gamma\le2$.
-Fix $0<\delta\le1/12$ and $0<\zeta<1$. Run
-$T=\lceil (3/\delta)\log(2U/\zeta)\rceil$ independent trials and independently
-sample $R=\lceil2\delta^{-2}\log(4UT^2/\zeta)\rceil$ input \clusterings
-to estimate costs for all trials and instances. Selecting the candidate of smallest estimated cost gives
-approximation ratio $\gamma+6\delta$ at all instances simultaneously
-with probability at least $1-\zeta$.
+    Suppose there is an algorithm $ \globalAlg $ for consensus clustering that achieves an expected approximation ratio of $ \approxFactor{1}\in[1,2] $ and has expected running time $ \runtime{n}[\globalAlg] $.
+    Then, for any $ 0<\alpha\leq 1 $, there is an algorithm $ \globalAlg_{2/3} $ for consensus clustering that achieves an approximation ratio of $ \approxFactor{2}=\approxFactor{1}+\alpha $ with probability at least $ 2/3 $ and has expected running time
+    \begin{align*}
+        O\!\left(\frac{\runtime{n}[\globalAlg]}{\alpha}+\frac{n}{\alpha^3}\log\frac{2}{\alpha}\right).
+    \end{align*}
 \end{lemma}
 \begin{proof}
-At an instance with $\OPT>0$, Markov's inequality gives a trial
-probability at least $\delta/(\gamma+\delta)\ge\delta/3$ of producing
-a candidate of cost at most $(\gamma+\delta)\OPT$. With probability
-at least $1-\zeta/2$, some candidate $C_\star$ meets this bound at each
-instance. When $\OPT=0$, every candidate has cost zero almost surely.
+    Set $ \delta=\min\{\alpha/6,1/12\} $ and $ T=\lceil(3/\delta)\ln(6)\rceil $.
 
-Condition on all candidate \clusterings. The cost difference between two candidates
-$C,A$ on one input lies in $[-\dist{C,A},\dist{C,A}]$. By Hoeffding's inequality
-and a union bound over at most $UT^2$ comparisons, every average cost
-difference has error at most $\delta \dist{C,A}$ except with probability
-$\zeta/2$. In particular, for the candidate $C$ with smallest estimated
-cost, $\cost(C)-\cost(C_\star)\le\delta \dist{C,C_\star}\le\delta(\cost(C)+\cost(C_\star))$.
-The resulting factor is at most
-$(1+\delta)(\gamma+\delta)/(1-\delta)\le\gamma+6\delta$.
+    Consider the following algorithm $ \globalAlg_{2/3} $: sample an evaluation set $ \evaluationSet $ of $ \card{\evaluationSet}=\lceil 2\delta^{-2}\ln(4T^2/\zeta)\rceil $ input \clusterings uniformly with replacement.
+    Run $ \globalAlg $ independently $ T=\lceil(3/\delta)\ln(6)\rceil $ times, with each run producing a \emph{candidate} \clustering $ \cls{C} $.
+    For each candidate $ \cls{C} $, compute its estimated cost
+    \begin{align}
+        \estcost(\cls{C})= \frac{1}{\card{\evaluationSet}}\sum_{\cls{P}\in\evaluationSet}\dist{\cls{C},\cls{P}} \nonumber
+    \end{align}
+    and return a candidate $ \outcls $ of minimum estimated cost.
+
+    \noindent\textbf{Approximation Ratio.} We show that $ \cost(\outcls)\leq(\approxFactor{1}+\alpha)\OPT $ with probability at least $ 2/3 $.
+
+    For a candidate $ \cls{C} $ produced by one run, the assumption gives $ \expt{\cost(\cls{C})}\leq\approxFactor{1}\OPT $.
+    By Markov's inequality, $ \Pr\!\left[\cost(\cls{C})>(\approxFactor{1}+\delta)\OPT\right] \leq \frac{\approxFactor{1}}{\approxFactor{1}+\delta} = 1-\frac{\delta}{\approxFactor{1}+\delta} \leq 1-\frac{\delta}{3} $.
+    By independence, the probability that all $ T $ candidates satisfy $ \cost(\cls{C}) > (\approxFactor{1} + \delta)\OPT $ is at most $ (1-\delta/3)^T\leq e^{-\delta T/3}\le 1/6 $.
+
+    Condition on the candidates, fix two distinct candidate \clusterings $ \cls{C} $ and $ \cls{F} $, and let $ D=\dist{\cls{C},\cls{F}} $.
+    For a uniformly sampled input \clustering $ \cls{P} $, we have $ \expt{\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}}=\cost(\cls{C})-\cost(\cls{F}) $, and the triangle inequality gives $ \dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}\in[-D,D] $.
+    Applying Hoeffding's inequality to the estimate $ \estcost(\cls{C}) - \estcost(\cls{F}) $:
+    \begin{align*}
+        &\Pr\!\left[
+            \card{(\estcost(\cls{C})-\estcost(\cls{F}))-(\cost(\cls{C})-\cost(\cls{F}))}>\delta D
+        \right] \leq 2\exp\!\left(-\frac{2R(\delta D)^2}{(2D)^2}\right)
+        = 2e^{-R\delta^2/2}
+        \leq \frac{1}{6T^2}.
+    \end{align*}
+    By a union bound over all $ O(T^2) $ pairs of candidates, with probability at most $ 1/6 $, there exists a pair of \clusterings $ \cls{C} $ and $ \cls{F} $ such that $ \card{(\estcost(\cls{C})-\estcost(\cls{F}))-(\cost(\cls{C})-\cost(\cls{F}))}>\delta D $.
+
+    Overall, with probability at least $ 1-1/6 - 1/6 = 2/3 $, both of the following statements hold.
+    \begin{enumerate} \renewcommand{\labelenumi}{(\arabic{enumi})}
+        \item There exists a candidate $ \cls{C}_{\star} $ such that $ \cost(\cls{C}_\star)\leq(\approxFactor{1}+\delta)\OPT $. \label{enu:good.candidate}
+        \item For all pairs of candidates $ \cls{C} $ and $ \cls{F} $, $ \card{(\estcost(\cls{C})-\estcost(\cls{F}))-(\cost(\cls{C})-\cost(\cls{F}))}\leq\delta\dist{\cls{C},\cls{F}} $. \label{enu:good.estimates}
+    \end{enumerate}
+    On this event, for the output \clustering $ \outcls $, we have $ \cost(\outcls) \leq \delta \dist{\outcls,\cls{C}_\star} + \estcost(\outcls) - \estcost(\cls{C}_\star) + \cost(\cls{C}_\star) $.
+    Using $ \estcost(\outcls) \leq \estcost(\cls{C}_{\star}) $ (since $ \outcls $ minimizes the estimated cost) and~\cref{fact:triangle.inequality.with.cost}, we obtain $ \cost(\outcls) \leq \frac{1+\delta}{1-\delta}\cost(\cls{C}_{\star}) $.
+
+    Using~\ref{enu:good.candidate}, we have $ \cost(\cls{C}_\star)\leq (1+\delta)/(1-\delta) (\approxFactor{1} + \delta) \OPT \leq \left(\approxFactor{1}+\delta\frac{2\approxFactor{1}+1+\delta}{1-\delta}\right) \OPT $.
+
+    As $ \approxFactor{1}\leq 2 $ and $ \delta\leq 1/12 $, we have $ \delta(2\approxFactor{1}+1+\delta)/(1-\delta)\leq 7\delta/3\leq \alpha $.
+
+    \noindent\textbf{Running Time.}
+    Generating the candidates takes $ T\runtime{n}[\globalAlg] $ expected time, and estimating their costs requires $ T\card{\evaluationSet} $ distance computations, each taking $ O(n) $ expected time.
+    Since $ T=O(1/\alpha) $ and $ \card{\evaluationSet}=O(\alpha^{-2}\log(2/\alpha)) $, the total expected running time is $ O\!\left(\runtime{n}[\globalAlg]/\alpha+(n/\alpha^3)\log(2/\alpha)\right) $.
 \end{proof}
 
 The preceding rule is sufficient with constant success probability. The next
@@ -266,3 +318,4 @@ then take at most eight repetitions in expectation and have eventual
 error at most $\zeta$. Counting the calls and evaluations gives the
 bounds.
 \end{proof}
+% paragraph Boosting (end)
