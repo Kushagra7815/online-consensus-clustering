@@ -274,48 +274,72 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
     Since $ T=O(1/\alpha) $ and $ \card{\evaluationSet}=O(\alpha^{-2}\log(2/\alpha)) $, the total expected running time is $ O\!\left(\runtime{n}[\globalAlg]/\alpha+(n/\alpha^3)\log(2/\alpha)\right) $.
 \end{proof}
 
+\tienlong{Add remark to the above lemma, about it can also be boosted}
+
+\tienlong{Remember to update these lemma in offline, online, and dynamic}
+
 The preceding rule is sufficient with constant success probability. The next
 lemma gives the full dependence on the offline failure probability using a linear number
 of comparisons in $\log(2/\zeta)$, without comparing every pair of
 candidates in a large sample.
 
 \begin{lemma}\label{lem:offline-confidence}
-Let $1\le\gamma\le2$ and $0<\varepsilon\le1$. An offline algorithm
-with approximation ratio $\gamma+\varepsilon/2$ and success probability
-$9/10$ can be amplified to approximation ratio $\gamma+\varepsilon$
-and success probability $1-\zeta$ using
-$O(\log(2/\zeta))$ expected independent calls to that algorithm and
-$O(\varepsilon^{-2}\log(2/\zeta))$ expected \clustering-distance
-evaluations.
+    Suppose there is an algorithm $ \globalAlg_{2/3} $ for consensus clustering that achieves an approximation ratio of $ \gamma+\varepsilon/2 $ with probability at least $ 2/3 $ and has expected running time $ \runtime{n}[\globalAlg_{2/3}] $, where $ 1\leq\gamma\leq 2 $ and $ 0<\varepsilon\leq 1 $.
+    Then, for any $ 0<\zeta<1 $, there is an algorithm $ \globalAlg_{1-\zeta} $ that achieves an approximation ratio of $ \gamma+\varepsilon $ with probability at least $ 1-\zeta $ and has expected running time
+    \begin{align*}
+        O\!\left(\left(\runtime{n}[\globalAlg_{2/3}]+\frac{n}{\varepsilon^2}\right)\log\frac{2}{\zeta}\right).
+    \end{align*}
 \end{lemma}
 \begin{proof}
-In each attempt, draw a candidate $C$ and $M=\Theta(\log(2/\zeta))$
-independent \clusterings from the given algorithm. For each resulting \clustering $Q$, let
-$D=\dist{C,Q}$. If $D>0$, average
-$(\dist{C,P}-\dist{Q,P})/D$ over $O(\varepsilon^{-2})$ independently sampled
-uniform input \clusterings $P$. The comparison accepts the candidate
-if this average is at most $\theta=\varepsilon/28$ or if $D=0$.
-Accept $C$ if at least half of its comparisons succeed. Otherwise
-start an independent attempt.
+    Consider the following algorithm $ \globalAlg_{1-\zeta} $.
+    Set $ \theta=\varepsilon/28 $, $ R=\lceil 2\theta^{-2}\ln 20\rceil $, and $ M=\lceil 32\ln(8/\zeta)\rceil $.
+    In each attempt, run $ \globalAlg_{2/3} $ once to obtain a candidate $ \cls{C} $ and independently another $ M $ times to obtain comparison \clusterings.
+    For each comparison \clustering $ \cls{F} $, compute $ D=\dist{\cls{C},\cls{F}} $.
+    If $ D=0 $, accept $ \cls{C} $ in this comparison.
+    Otherwise, draw a fresh evaluation set $ \evaluationSet $ of $ R $ input \clusterings independently and uniformly with replacement, and accept $ \cls{C} $ in this comparison if
+    \begin{align*}
+        \frac{1}{R}\sum_{\cls{P}\in\evaluationSet}
+        \frac{\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}}{D}\leq\theta.
+    \end{align*}
+    Return $ \cls{C} $ if at least half of the comparisons accept it, and otherwise start an independent attempt.
 
-Each normalized difference lies in $[-1,1]$. When $\cost(C)\le \cost(Q)$,
-one comparison accepts the candidate with probability at least $19/20$, by
-Hoeffding's inequality. If $\cost(C)>(\gamma+\varepsilon)\OPT$ and
-$\cost(Q)\le(\gamma+\varepsilon/2)\OPT$, the mean difference is at least
-$\varepsilon/(4\gamma+3\varepsilon)>2\theta$, since
-$D\le \cost(C)+\cost(Q)$. The mean is at least one when $\OPT=0$ in this
-case. Thus a candidate above the target is accepted in one comparison
-with probability at most $1/10+(9/10)/20=29/200$.
+    \noindent\textbf{Approximation Ratio.} Fix $ \cls{C} $ and $ \cls{F} $ with $ D>0 $.
+    For a uniformly sampled input \clustering $ \cls{P} $, let $ X=(\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}})/D $.
+    By the triangle inequality, $ X\in[-1,1] $, and by the definition of the cost, $ \expt{X}=(\cost(\cls{C})-\cost(\cls{F}))/D $.
+    Let $ \overline X $ be the average over the $ R $ draws in the comparison.
+    By the one-sided Hoeffding bounds,
+    \begin{align*}
+        \max\!\left\{\Pr[\overline X-\expt{X}\geq\theta],\,\Pr[\expt{X}-\overline X\geq\theta]\right\}
+        \leq \exp(-R\theta^2/2)\leq 1/20.
+    \end{align*}
+    Thus, if $ \cost(\cls{C})\leq\cost(\cls{F}) $, the comparison accepts $ \cls{C} $ with probability at least $ 19/20 $, including when $ D=0 $.
 
-With probability at least $1/4$, $\cost(C)$ is at or below the lower
-quartile of the output cost distribution. Conditional on such a
-candidate, a comparison accepts the candidate with probability at least
-$(3/4)(19/20)=57/80$. Choose the constant in $M$ so that
-Hoeffding's inequality gives unconditional acceptance probability
-at least $1/8$ and probability at most $\zeta/8$ of accepting a
-candidate above the target in any one attempt. Independent attempts
-then take at most eight repetitions in expectation and have eventual
-error at most $\zeta$. Counting the calls and evaluations gives the
-bounds.
+    Now suppose $ \cost(\cls{C})>(\gamma+\varepsilon)\OPT $ and $ \cost(\cls{F})\leq(\gamma+\varepsilon/2)\OPT $.
+    Then $ (\gamma+\varepsilon/2)\cost(\cls{C})>(\gamma+\varepsilon)\cost(\cls{F}) $, so~\cref{fact:triangle.inequality.with.cost} gives
+    \begin{align*}
+        \expt{X}
+        &\geq \frac{\cost(\cls{C})-\cost(\cls{F})}{\cost(\cls{C})+\cost(\cls{F})}
+        > \frac{\varepsilon}{4\gamma+3\varepsilon}
+        \geq \frac{\varepsilon}{11}>2\theta.
+    \end{align*}
+    The comparison therefore accepts $ \cls{C} $ with probability at most $ 1/20 $ whenever $ \cls{F} $ satisfies its approximation guarantee.
+    Since $ \cls{F} $ satisfies this guarantee with probability at least $ 2/3 $, a single comparison rejects $ \cls{C} $ with probability at least $ (2/3)(19/20)=19/30 $.
+    Conditional on $ \cls{C} $, the comparisons are independent, and each accepts with probability at most $ 11/30<3/8 $.
+    By Hoeffding's inequality, the probability that at least half accept is at most $ \exp(-2M(1/2-3/8)^2)=e^{-M/32}\leq\zeta/8 $.
+
+    To bound the probability that an attempt returns a candidate, let $ q $ be the lower quartile of the cost of an output of $ \globalAlg_{2/3} $.
+    With probability at least $ 1/4 $, the candidate satisfies $ \cost(\cls{C})\leq q $.
+    For any such candidate, an independent comparison \clustering satisfies $ \cost(\cls{F})\geq q\geq\cost(\cls{C}) $ with probability at least $ 3/4 $.
+    Each comparison therefore accepts with probability at least $ (3/4)(19/20)=57/80>5/8 $.
+    By Hoeffding's inequality, the probability that fewer than half accept is at most $ \exp(-2M(5/8-1/2)^2)=e^{-M/32}\leq 1/2 $.
+    Thus each attempt returns a candidate with probability at least $ (1/4)(1-1/2)=1/8 $.
+
+    By independence, the probability of reaching attempt $ j $ is at most $ (7/8)^{j-1} $, so the algorithm terminates almost surely.
+    Since each attempt returns a candidate of cost greater than $ (\gamma+\varepsilon)\OPT $ with probability at most $ \zeta/8 $, the probability of ever returning such a candidate is at most $ \sum_{j\geq 1}(7/8)^{j-1}\zeta/8=\zeta $.
+
+    \noindent\textbf{Running Time.}
+    The expected number of attempts is at most $ \sum_{j\geq 1}(7/8)^{j-1}=8 $.
+    Each attempt uses $ M+1 $ independent calls to $ \globalAlg_{2/3} $ and at most $ M(1+2R) $ distance evaluations, each taking $ O(n) $ expected time.
+    Since $ M=O(\log(2/\zeta)) $ and $ R=O(\varepsilon^{-2}) $, the algorithm uses $ O(\log(2/\zeta)) $ calls and $ O(\varepsilon^{-2}\log(2/\zeta)) $ distance evaluations in expectation, giving the stated running time.
 \end{proof}
 % paragraph Boosting (end)

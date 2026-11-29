@@ -14,17 +14,18 @@
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{fact}[theorem]{Fact}
 \newcommand{\OPT}{\operatorname{OPT}}
-\newcommand{\Pivot}{\textsc{Pivot}}
-\newcommand{\BandSeed}{\textup{\textsc{SolveAndRound}}}
-\newcommand{\SampleSolve}{\textsc{Cluster}}
+\newcommand{\algname}[1]{\textnormal{\textsc{#1}}}
+\newcommand{\Pivot}{\algname{Pivot}}
+\newcommand{\BandSeed}{\algname{SolveAndRound}}
+\newcommand{\SampleSolve}{\algname{Cluster}}
 \NewDocumentCommand{\ObsDynSampleSolve}{g}{%
     \IfNoValueTF{#1}
-    {\textsc{DynamicCluster}}%
-    {\textsc{DynamicCluster}(#1)}%
+    {\algname{DynamicCluster}}%
+    {\algname{DynamicCluster}(#1)}%
 }
 
 % commands for comments and notes
-\newcommand{\colnote}[3]{\textcolor{#1}{$\ll$\textsf{#2}$\gg$\marginpar{\tiny\bf #3}}}
+\newcommand{\colnote}[3]{\textcolor{#1}{$\ll$\textup{\textsf{#2}}$\gg$\marginpar{\tiny\bf #3}}}
 \definecolor{greenlantern}{rgb}{0.0, 0.5, 0.0}
 \newcommand{\kushagra}[1]{\todo[color=yellow, inline]{kushagra: #1}}
 \newcommand{\tienlong}[1]{\colnote{greenlantern}{#1--Long}{TL}}
