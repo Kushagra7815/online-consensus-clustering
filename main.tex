@@ -452,10 +452,10 @@ $f_t(C_t)\le(1.21+\varepsilon)\OPT_t$ simultaneously for all $t$
 with probability at least $1-\zeta$. The algorithm reports the new
 vertex's label and every change to an earlier vertex's label, with at
 most $O(\varepsilon^{-3}\log n+\log(2/\zeta))$ changes per vertex
-on every execution. We achieve this through the following six steps.
+on every execution. We achieve this through the following three components.
 
 \begin{enumerate}
-\item \textbf{Construct the sampled copies.}
+\item \textbf{Creating the copies.}
 Set $\delta=\varepsilon/100$, $\gamma=601/500$, and
 $h=\log(n+2)$. Let $k$ be the least odd integer at least
 $52\delta^{-2}$. For a sufficiently large absolute constant $C$,
@@ -463,149 +463,112 @@ define
 \[
  b=3+\left\lceil\frac{\log(1+8n^2)}{\log(1+\delta)}\right\rceil,
  \qquad
- T=\left\lceil C\log\frac{16b}{\zeta}\right\rceil,
- \qquad q=\lceil T/200\rceil.
+ T=\left\lceil C\log\frac{16b}{\zeta}\right\rceil.
 \]
-For each $j\in\{1,\ldots,T\}$, sample $k$ input indices
-$I_{j,1},\ldots,I_{j,k}$ independently and uniformly from
-$\{1,\ldots,m\}$, with replacement, and let
+Before the first vertex arrives, create $T$ copies of the
+candidate-maintenance procedure. For each $j\in\{1,\ldots,T\}$,
+sample $k$ indices $I_{j,1},\ldots,I_{j,k}$ independently and
+uniformly from $\{1,\ldots,m\}$, with replacement, and write
 $P_{j,a}=P_{I_{j,a}}$ for $a\in\{1,\ldots,k\}$.
-Copy $j$ is an instance of the clustering procedure that uses this
-sample to maintain a candidate consensus clustering, denoted by
-$C_t^j$ whenever the copy is maintained on all of $V_t$. The copies'
-samples are independent and remain fixed throughout the execution,
-including across rebuilds.
+Copy $j$ uses these sampled input clusterings to maintain a candidate
+consensus clustering, denoted by $C_t^j$ whenever the candidate
+contains all vertices of $V_t$. The samples of different copies
+are independent, and each sample remains fixed throughout the
+algorithm, including across rebuilds. Initially,
+$C_0^j=\varnothing$ for every copy.
 
-Let $\lambda_i(v)$ be the label of vertex $v$ in input clustering
-$P_i$. The \emph{label tuple} of $v$ in copy $j$ is
+Recall that, for two clusterings $C$ and $P$ on the same vertex set,
+$d(C,P)$ is the number of unordered vertex pairs on which their
+co-clustering decisions differ. Writing $P|_{V_t}$ for the
+restriction of $P$ to $V_t$, the cost of a clustering $C$ on
+copy $j$'s sample is
 \[
- x_j(v)=\bigl(\lambda_{I_{j,1}}(v),\ldots,
-                  \lambda_{I_{j,k}}(v)\bigr).
+ f_t^j(C)=\frac1k\sum_{a=1}^k d(C,P_{j,a}|_{V_t}).
 \]
-For a pair $e=\{u,v\}$, let $d_{j,e}$ be the fraction of copy $j$'s
-sampled inputs that separate $u$ and $v$, and define
+
+\item \textbf{Determining whether to extend or rebuild.}
+For an unordered pair $e=\{u,v\}$ of arrived vertices, define
+\[
+ d_{j,e}=\frac1k
+ \left|\left\{a\in\{1,\ldots,k\}:
+              P_{j,a}\text{ separates }u\text{ and }v\right\}\right|.
+\]
+Thus, $d_{j,e}$ is the fraction of copy $j$'s sampled input
+clusterings that separate the endpoints of $e$. Define
 \[
  p_{j,e}=\min\{d_{j,e},1-d_{j,e}\},\qquad
  B_j(t)=\sum_{e\in\binom{V_t}{2}}p_{j,e},\qquad
  D_j(t)=\sum_{e\in\binom{V_t}{2}}d_{j,e}(1-d_{j,e}).
 \]
-The quantity $p_{j,e}$ is the minimum cost of pair $e$ on copy $j$'s
-sample, obtained by following the sampled majority decision. Thus,
-$B_j(t)$ sums these unavoidable pairwise costs and lower-bounds the
-optimal clustering cost on that sample. The quantity $D_j(t)$ is an
-efficiently maintainable measure of disagreement among the sampled
-clusterings. It satisfies
+The quantity $p_{j,e}$ is the minimum sampled contribution of pair
+$e$, obtained by following the sampled majority decision.
+Consequently, $B_j(t)$ sums these unavoidable pairwise costs and
+lower-bounds the optimum on the sample. We call $D_j(t)$ the
+\emph{disagreement value} of copy $j$. It measures disagreement
+among the sampled input clusterings on $V_t$, independently of
+the candidate clustering, and satisfies
 \[
-    \frac{1}{2} B_j(t) \le D_j(t) \le B_j(t),
+ \frac12 B_j(t)\le D_j(t)\le B_j(t).
 \]
-and we use its growth to determine when a copy should stop extending
-its current clustering.
 
-The sampled cost of a clustering $C$ of $V_t$ is
-\[
- f_t^j(C)=\frac1k\sum_{a=1}^k d(C,P_{j,a}|_{V_t}).
-\]
-\item \textbf{Initialize or rebuild the candidate clusterings.}
-A \emph{rebuild} replaces every copy's candidate on the current
-vertex set and starts a new rebuilding interval. Write $s$ for its
-arrival time. Initially, $s=0$ and every copy has the empty clustering
-$C_0^j=\varnothing$. Define
-\[
- J_0=1+\frac{T}{q}\left(
- 1+\frac{\log(1+n^2)}{\log(1+\delta/(18k))}\right),
-\]
-which bounds the number of rebuilding intervals by
-\cref{lem:online-rebuilds}.
-
-At a rebuild with $D_j(s)\ge1/4$, apply the offline construction in
-the proof of \cref{off:linear} to copy $j$'s sample restricted to
-$V_s$, with accuracy $\delta$ and failure probability
-$1/(4000J_0)$. Each call uses independent internal randomness and,
-on success, returns a $(\gamma+\delta)$-approximation for the sampled
-objective. Apply the preparation procedure of \cref{sig:prepare}
-to obtain an \emph{initial clustering} $\mathcal C_{j,s}$ of no
-greater sampled cost. This procedure places all vertices with the
-same label tuple in a single cluster and establishes the
-average-distance bound of that lemma. Assign distinct local labels
-to its clusters and set $C_s^j=\mathcal C_{j,s}$.
-
-If $D_j(s)<1/4$, instead initialize the copy with the clustering
-consistent with all sampled majority decisions. This clustering
-exists and is optimal while $D_j(t)<1/4$, by
-\cref{sec:preliminaries}. Label each of its clusters by the smallest
-arrival index of one of its vertices.
-
-\item \textbf{Extend a candidate without changing earlier labels.}
-Suppose the threshold test in Step~4 permits copy $j$ to continue
-from the latest rebuilding time $s$. If $D_j(s)<1/4$, update the
-exact majority clustering described in Step~2; its labels on earlier
-vertices persist while $D_j(t)<1/4$.
-
-Otherwise, let $v_t$ be the arriving vertex and let $x=x_j(v_t)$.
-For each cluster $S\in\mathcal C_{j,s}$, define
-$S_x=\{u\in S:x_j(u)=x\}$. If there exists a cluster $S$ with
-\[
- |S_x|>\frac{|S|}{2},
-\]
-assign $v_t$ the local label of $S$. There is at most one such
-cluster, since preparation places all initial vertices with tuple
-$x$ in a single cluster. If no such cluster exists, assign $v_t$ the
-label reserved for vertices with tuple $x$ arriving after time $s$.
-Create this label at the first such arrival. Reserved labels are
-distinct for different tuples and distinct from all initial cluster
-labels.
-
-The sets $S$ and $S_x$ in this test refer only to the initial vertex
-set $V_s$ and remain fixed until the next rebuild. In particular,
-later arrivals do not alter the strict-majority test. No earlier
-vertex changes its local label during an extension. The resulting
-sampled cost increase is bounded in \cref{sig:extend}.
-
-\item \textbf{Test the copies and synchronize rebuilds.}
 A copy is \emph{active} when it is permitted to extend its candidate
 in the current rebuilding interval; otherwise it is \emph{inactive}.
-Every copy is active immediately after initialization or a rebuild.
-At each arrival $t$, first update $D_j(t)$ for every copy. A copy
-initialized at time $s$ remains active precisely while its applicable
-condition holds:
+A \emph{rebuild} replaces every copy's candidate on the current
+vertex set and begins a new rebuilding interval. Let $s$ be the
+most recent rebuilding time, with $s=0$ initially. All copies are
+active immediately after initialization or a rebuild.
+
+At each arrival $t$, first update $D_j(t)$ for every copy,
+including copies that are already inactive. An active copy $j$
+remains active while its applicable condition holds:
 \[
  \begin{cases}
  D_j(t)<1/4,&D_j(s)<1/4,\\[2pt]
  D_j(t)\le(1+\delta/(18k))D_j(s),&D_j(s)\ge1/4.
  \end{cases}
 \]
-Mark every copy that violates its condition inactive. Such a copy
-receives no further assignments until the next rebuild and cannot
-be selected for publication. If at least $q$ copies are inactive,
-perform Step~2 for every copy on $V_t$ and set $s=t$. Otherwise,
-perform Step~3 for every active copy. These operations occur before
-the answer at time $t$ is published.
+If this condition is violated, mark the copy inactive. An inactive
+copy receives no further vertex assignments and cannot be selected
+as the output until the next rebuild.
 
-\item \textbf{Estimate costs and select an eligible copy.}
-Before the first arrival, independently of the copy samples and all
-offline randomness, sample $L$ evaluation collections, each containing
-$g$ independently and uniformly sampled input clusterings, where
+Set $q=\lceil T/200\rceil$. If at least $q$ copies are inactive,
+rebuild every candidate on $V_t$, including the newly arrived vertex,
+set $s=t$, and mark every copy active. Otherwise, extend each active
+candidate to include the arriving vertex while preserving the labels
+of all earlier vertices. These operations take place before the
+output at time $t$ is published. The procedures for rebuilding and
+extending a candidate clustering are described below.
+
+\item \textbf{Estimating costs and selecting the output.}
+The original consensus cost of a clustering $C$ of $V_t$ is
+\[
+ f_t(C)=\frac1m\sum_{i=1}^m d(C,P_i|_{V_t}).
+\]
+To estimate candidate costs, sample $L$ additional collections of
+input clusterings before the first arrival, where
 \[
  L=4\left\lceil C\delta^{-1}\log\frac{16b}{\zeta}\right\rceil,
- \qquad g=\lceil128\delta^{-3}\rceil,
- \qquad r=L/4.
+ \qquad g=\lceil128\delta^{-3}\rceil,\qquad r=L/4.
 \]
-All $Lg$ input indices are mutually independent and sampled with
-replacement. The collections remain fixed and are
+Each collection contains $g$ input clusterings sampled independently
+and uniformly with replacement. All $Lg$ indices are mutually
+independent and independent of the copy samples and the randomness
+used to construct candidates. The collections remain fixed and are
 shared by all copies. Denote the inputs in collection $a$ by
-$Q_{a,1},\ldots,Q_{a,g}$. For any clustering $C$ of $V_t$, define
+$Q_{a,1},\ldots,Q_{a,g}$. Its estimate of the cost of $C$ is
 \[
- \widehat f_{a,t}(C)=\frac1g\sum_{i=1}^g d(C,Q_{a,i}|_{V_t}),
- \qquad
- G_t(C)=\min_{\substack{S\subseteq\{1,\ldots,L\}\\|S|=r}}
-          \frac1r\sum_{a\in S}\widehat f_{a,t}(C).
+ \widehat f_{a,t}(C)=\frac1g\sum_{i=1}^g d(C,Q_{a,i}|_{V_t}).
 \]
-Thus $G_t(C)$ is the average of the lowest quarter of the collection
-estimates.
+Define the \emph{cost estimate} $G_t(C)$ to be the average of the
+$r$ smallest collection estimates:
+\[
+ G_t(C)=
+ \min_{\substack{S\subseteq\{1,\ldots,L\}\\|S|=r}}
+ \frac1r\sum_{a\in S}\widehat f_{a,t}(C).
+\]
 
-Initialize $H_j(0)=0$ for each copy and $\beta_0=0$. After the
-rebuild or extensions at time $t$, update each copy's \emph{history
-score} by
+Initialize the \emph{history score} of each copy to $H_j(0)=0$.
+After rebuilding or extending the candidates at time $t$, update
 \[
  H_j(t)=
  \begin{cases}
@@ -613,10 +576,13 @@ score} by
  H_j(t-1),&j\text{ is inactive at time }t.
  \end{cases}
 \]
-History scores are retained across rebuilds. Let $M_t$ be the
-$\lceil T/80\rceil$th smallest value among
-$H_1(t),\ldots,H_T(t)$, and update the \emph{selection threshold}
-by
+Thus, the history score records the largest cost estimate observed
+for that copy at an active time. History scores are retained across
+rebuilds.
+
+Let $M_t$ be the $\lceil T/80\rceil$th smallest value among
+$H_1(t),\ldots,H_T(t)$. Initialize $\beta_0=0$ and update the
+\emph{selection threshold} by
 \[
  \beta_t=
  \begin{cases}
@@ -629,23 +595,106 @@ Define the set of \emph{eligible copies} as
  \mathcal I_t=
  \{j:j\text{ is active at time }t\text{ and }H_j(t)\le\beta_t\}.
 \]
-Retain the previously selected index unless it is absent from
-$\mathcal I_t$, a rebuild has occurred, or $\beta_t$ has changed.
-If any of these conditions holds, or if no copy has yet been
-selected, request a new selection. Subject to the limit in Step~6,
-choose an index $j_t$ uniformly from $\mathcal I_t$ using fresh
-randomness. If no selection is requested, let $j_t=j_{t-1}$.
-By \cref{lem:online-eligible}, the eligible set is always nonempty;
-on the stated success event, every eligible candidate has low true
-cost.
+Retain the previously selected copy unless it is no longer eligible,
+a rebuild has occurred, or the selection threshold has changed.
+If any of these conditions holds, or no copy has yet been selected,
+request a new selection. Subject to the selection budget specified
+below, choose an index $j_t$ uniformly from $\mathcal I_t$ using
+fresh randomness. If no selection is requested, let $j_t=j_{t-1}$.
+The output is $C_t=C_t^{j_t}$ whenever the budget permits the
+algorithm to continue. By \cref{lem:online-eligible}, the eligible
+set is always nonempty; on the stated success event, every eligible
+candidate has low true cost. The budget and its associated fallback
+rule are specified after the rebuilding and extension procedures.
+\end{enumerate}
 
-\item \textbf{Publish the output and enforce the recourse limit.}
+\paragraph{Rebuilding a candidate clustering.}
+At a rebuilding time $s$, recompute each copy's candidate on $V_s$
+using its fixed sample. Define
+\[
+ J_0=1+\frac{T}{q}\left(
+ 1+\frac{\log(1+n^2)}{\log(1+\delta/(18k))}\right),
+\]
+which bounds the number of rebuilding intervals by
+\cref{lem:online-rebuilds}.
+Let $\lambda_i(v)$ denote the label of vertex $v$ in input
+clustering $P_i$. The \emph{label tuple} of $v$ in copy $j$ is
+\[
+ x_j(v)=\bigl(\lambda_{I_{j,1}}(v),\ldots,
+                  \lambda_{I_{j,k}}(v)\bigr).
+\]
+
+If $D_j(s)\ge1/4$, apply the offline construction in the proof of
+\cref{off:linear} to copy $j$'s sample restricted to $V_s$, with
+accuracy $\delta$ and failure probability $1/(4000J_0)$. Each call
+uses independent internal randomness and, on success, returns a
+$(\gamma+\delta)$-approximation for the sampled objective.
+Apply the preparation procedure of \cref{sig:prepare} to obtain an
+\emph{initial clustering} $\mathcal C_{j,s}$ of no greater sampled
+cost. In this clustering, all vertices with the same label tuple
+belong to a single cluster. For a cluster $S\in\mathcal C_{j,s}$
+and a tuple $x$ occurring in $S$, write
+$S_x=\{u\in S:x_j(u)=x\}$. Preparation also ensures that, whenever
+$S\setminus S_x\ne\varnothing$, every $v\in S_x$ satisfies
+\[
+ \frac{1}{|S\setminus S_x|}
+ \sum_{w\in S\setminus S_x}d_{j,\{v,w\}}\le\frac78.
+\]
+Assign distinct local labels to the clusters of $\mathcal C_{j,s}$
+and set $C_s^j=\mathcal C_{j,s}$.
+
+If $D_j(s)<1/4$, instead initialize the copy with the clustering
+consistent with all sampled majority decisions: two vertices
+$u,v$ are co-clustered exactly when $d_{j,\{u,v\}}<1/2$.
+This clustering exists and is optimal while $D_j(s)<1/4$, by
+\cref{sec:preliminaries}. Label each cluster by the smallest arrival
+index of one of its vertices. After rebuilding all copies, retain
+the values $D_j(s)$ as their new disagreement baselines and mark
+all copies active. The copy samples, history scores, and selection
+threshold are not reset.
+
+\paragraph{Extending a candidate clustering.}
+Suppose no rebuild is triggered at time $t$, and let $v_t$ be the
+arriving vertex. A pair is \emph{majority-positive} in copy $j$ if
+more than half that copy's sampled input clusterings co-cluster its
+endpoints. Extend each active copy $j$ from the most recent
+rebuilding time $s$ as follows.
+If $D_j(s)<1/4$, activity guarantees that $D_j(t)<1/4$.
+Extend the exact majority clustering by placing $v_t$ in the cluster
+prescribed by its sampled majority relations to the earlier vertices,
+or in a new cluster if it has no majority-positive relation to an
+earlier vertex. The majority relation defines a clustering in this
+regime, so the
+assignment is well defined. Labels on earlier vertices persist;
+if a new cluster is created, label it by $t$.
+
+Otherwise, let $x=x_j(v_t)$. For each initial cluster
+$S\in\mathcal C_{j,s}$, set
+$S_x=\{u\in S:x_j(u)=x\}$. If a cluster $S$ satisfies
+\[
+ |S_x|>\frac{|S|}{2},
+\]
+assign $v_t$ the local label of $S$. There is at most one such
+cluster, since all initial vertices with tuple $x$ belong to a
+single cluster. If no such cluster exists, assign $v_t$ the label
+reserved for vertices with tuple $x$ arriving after time $s$.
+Create this label at the first such arrival. Reserved labels are
+distinct for different tuples and distinct from all initial cluster
+labels.
+
+The sets $S$ and $S_x$ in this test refer only to the initial
+vertex set $V_s$ and remain fixed until the next rebuild. Later
+arrivals do not change the strict-majority test. No earlier vertex
+changes its local label during an extension; \cref{sig:extend}
+bounds the resulting increase in sampled cost.
+
+\paragraph{Selection budget and publication.}
 Before the first arrival, set
 \[
  K_0=\lceil J_0\rceil+3+
        \left\lceil\frac{\log(1+rgn^2)}{\log(1+\delta)}\right\rceil,
- \qquad p_0=1/200,
- \qquad \vartheta=-\tfrac12\log(1-p_0),
+ \qquad p_0=1/200,\qquad
+ \vartheta=-\tfrac12\log(1-p_0),
 \]
 and define the selection budget
 \[
@@ -653,13 +702,12 @@ and define the selection budget
        \frac{K_0\log3+\log(8/\zeta)}{\vartheta}
     \right\rceil.
 \]
-Initialize a selection counter to zero; neither this counter nor
-the history scores or selection threshold are reset at rebuilds.
-If Step~5 requests a selection when the counter already equals $A$,
+Initialize a selection counter to zero. If the selection rule
+requests a new selection when the counter already equals $A$,
 activate a permanent fallback before modifying any published label.
 Retain every earlier vertex's published label and assign the current
-vertex, and each subsequent vertex, a fresh singleton label. Once
-the fallback is activated, no further candidate maintenance or
+vertex, and each subsequent vertex, a fresh singleton label.
+Once the fallback is activated, no further candidate maintenance or
 selection is needed.
 
 Otherwise, increment the counter whenever a new selection is made
@@ -670,19 +718,20 @@ changes to earlier published labels. While the selected copy and
 rebuilding interval remain unchanged, extensions preserve every
 earlier label. A selection therefore changes any vertex's published
 label at most once, giving a deterministic bound of $A$ changes per
-vertex. By \cref{lem:online-recourse},
+vertex. The counter is never reset, including at rebuilds.
+By \cref{lem:online-recourse},
 $A=O(\varepsilon^{-3}\log n+\log(2/\zeta))$, and the fallback is
 activated with probability at most $\zeta/8$.
-\end{enumerate}
 
 The copy samples, evaluation collections, and numerical parameters
 are fixed before processing the arrival sequence. At each arrival,
-the algorithm first performs the
-threshold test in Step~4, then rebuilds using Step~2 or extends the
-active copies using Step~3. It next updates the scores and selection
-rule in Step~5 and applies the budget check and publication rule in
-Step~6. The only exception is the permanent fallback, which assigns
-a fresh singleton label at each subsequent arrival.
+the algorithm first updates
+the disagreement values and tests activity. It then rebuilds all
+candidates or extends the active ones, updates the cost estimates
+and history scores, and applies the selection and publication rules.
+After the permanent fallback is activated, each subsequent arrival
+receives a fresh singleton label.
+
 
 \subsection{Competitive and Recourse Guarantee of the Online Algorithm}
 \label{sec:analysis-online}
