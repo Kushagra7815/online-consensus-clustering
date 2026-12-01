@@ -91,44 +91,42 @@ We assume that the number of updates $ \nupdate $ is known in advance, and we di
     Through update $ t $, all initializations together process $ O(t) $ vertices, and the expected amortized time per update is $ O_{\varepsilon}(\log^2((t+2)/\zeta)) $.
     A union bound over all phases gives total failure probability at most $ \sum_{j\geq 0}\zeta/2^{j+1}=\zeta $.
   At each fixed update, a single trial achieves an expected approximation ratio of $ 1.21+\varepsilon $ and takes $ O_{\varepsilon}(1) $ expected amortized time per update.
-\end{remark} 
-Fix a parameter $ \tol $, whose value we specify later.
+\end{remark}
+
+The rest of this section is devoted to presenting and analyzing $ \ObsDynSampleSolve $.
+The input to $ \ObsDynSampleSolve $ is $ k $ \clusterings and an evaluation $ \evaluationSet $ of \clusterings over the vertex set $ V $.
+We denote the $ k $ \clusterings by $ \inpcls{1},\inpcls{2},\ldots,\inpcls{k} $.
+These \clusterings are not known in advance, but are revealed one vertex at a time through insertions and deletions.
+Upon the arrival of a vertex $ v $, it reveals its labels in the $ k $ input \clusterings and in the \clusterings of $ \evaluationSet $. At each update $ t $, $ \ObsDynSampleSolve $ needs to maintain a consensus clustering solution $ \outcls $ to the instance $ \inpcls{1}, \inpcls{2}, \dots, \inpcls{k} $, and the distances from $ \outcls $ to $ \evaluationSet $.
+
+Fix the parameter $ \tol $.
 As in~\cref{sec:offline}, let $ L=\lceil16k(\log_2(\lceil64k^2/\tol\rceil)+4)/\tol\rceil $, where $ k $ is the sample size.
-
-\tienlong{Maybe later, rewrite to, given $ \ObsDynSampleSolve $ satisfies something, we get the final result.}
-
-Our dynamic algorithm maintains independent copies of the offline algorithm in~\cref{alg:offline}, each with its own sample of input \clusterings and its own shift.
-We denote the procedure for maintaining one copy by $ \ObsDynSampleSolve $.
 
 At initialization, $ \ObsDynSampleSolve $ samples $ k $ input indices independently and uniformly with replacement and independently draws a uniform shift $ j $ from $ \{0,\ldots,L-1\} $.
 
-\tienlong{Add an overview like this.}
-\azgor{Currently, the offline version is written for only offline setting. seemed confusing to incorporate dynamic part there. We can add a detailed overview here, why approximating $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ still works.}
-{\color{blue}
-    Recall that in~\cref{alg:offline}, we first compute the \atom sets $ A_{\clslabel} $, their size $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ the size of a largest cluster containining $ A_{\clslabel} $, and  for each label vector $ \clslabel $. \azgor{I have written this as list of label. }
-    An atom set $ A_{\clslabel} $ is selected to form an \atom cluster $ \atomCls{\clslabel} $ if $ \est{s}_{\clslabel} \leq (1+\theta) \est{\atomSetSize}_{\clslabel} $, where $ \est{\atomSetSize}_{\clslabel} $ and $ \est{s}_{\clslabel} $ are $ (1+\lambda) $-approximations of $ \atomSetSize{\clslabel} $ and $ s_{\clslabel} $, respectively.
-    Non selected \atom sets are assigned to a group $ \group{b} $ where $ b = \floor{\dfrac{\floor{\est{s}_{\clslabel}}+j}{L}} $.
-    Let $ D_b = (b+1)L-j+1 $ then every \atom set in $ \group{b} $ satisfies $ s_{\clslabel} \leq D_{b} \leq 2^{L+2}s_{\clslabel} $.
-    The algorithm \BandSeed is then called to compute a clustering $ \cls{C}_{b} $ for each group $ \group{b} $.
-    The output of~\cref{alg:offline} is then the \clustering consisting of all \atom clusters $ \atomCls{\clslabel} $ and the \clusterings $ \cls{C}_{b} $ from each groups $ \group{b} $.
+% TODO this overview needs to be put somewhere
+% \tienlong{Add an overview like this.}
+% \azgor{Currently, the offline version is written for only offline setting. seemed confusing to incorporate dynamic part there. We can add a detailed overview here, why approximating $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ still works.}
+% {\color{blue}
+%     Recall that in~\cref{alg:offline}, we first compute the \atom sets $ A_{\clslabel} $, their size $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ the size of a largest cluster containining $ A_{\clslabel} $, and  for each label vector $ \clslabel $. \azgor{I have written this as list of label. }
+%     An atom set $ A_{\clslabel} $ is selected to form an \atom cluster $ \atomCls{\clslabel} $ if $ \est{s}_{\clslabel} \leq (1+\theta) \est{\atomSetSize}_{\clslabel} $, where $ \est{\atomSetSize}_{\clslabel} $ and $ \est{s}_{\clslabel} $ are $ (1+\lambda) $-approximations of $ \atomSetSize{\clslabel} $ and $ s_{\clslabel} $, respectively.
+%     Non selected \atom sets are assigned to a group $ \group{b} $ where $ b = \floor{\dfrac{\floor{\est{s}_{\clslabel}}+j}{L}} $.
+%     Let $ D_b = (b+1)L-j+1 $ then every \atom set in $ \group{b} $ satisfies $ s_{\clslabel} \leq D_{b} \leq 2^{L+2}s_{\clslabel} $.
+%     The algorithm \BandSeed is then called to compute a clustering $ \cls{C}_{b} $ for each group $ \group{b} $.
+%     The output of~\cref{alg:offline} is then the \clustering consisting of all \atom clusters $ \atomCls{\clslabel} $ and the \clusterings $ \cls{C}_{b} $ from each groups $ \group{b} $.
+%
+%     In the dynamic setting, on the insertion or deletion of a vertex $ v $, only $ k $ clusters containining $ v $, each from an input \clustering, and one \atom set $ A_{\clslabel(v)} $ have their sizes changed.
+%     Therefore, when $ v $ is inserted or deleted, it takes $ O(k) $ time to maintain the sizes of all clusters and \atom sets.
+%     To avoid checking and updating whether each \atom set $ A_{\clslabel} $ is selected at every update time $ t $, we use the fact that $ A_{\clslabel} $ is chosen if $ \est{s}_{\clslabel} \leq (1+\theta) \est{\atomSetSize}_{\clslabel} $ and $ \est{s}_{\clslabel} $ and $ \est{\atomSetSize}_{\clslabel} $ are $(1+\lambda)$-approximations of $ s_{\clslabel} $ and $ \atomSetSize{\clslabel} $, respectively.
+%     This allows us to only needs to check and update the selection status of $ A_{\clslabel} $ when $ \atomSetSize{\clslabel} $ and the sizes of the $ k $ clusters containing $ A_{\clslabel} $ change by a factor of $ 1+\lambda $.
+%     To measure the vary of $ \atomSetSize{\clslabel} $, we store $ \est{\atomSetSize}_{\clslabel} $ as a snapshot of $ \atomSetSize{\clslabel} $ at some previous time $ t' $ and only update it to the current $ \atomSetSize{\clslabel} $ when $ \atomSetSize{\clslabel} $ and $ \est{\atomSetSize}_{\clslabel} $ differ by a factor of $ 1+\lambda $.
+%     For each group $ \group{b} $, rebuilding the clustering $ \cls{C}_{b} $ using \BandSeed every time new vertices are added or removed from $ \group{b} $ is too costly.
+%     Instead, we only rebuild $ \cls{C}_{b} $ when the number of vertices added or removed from $ \group{b} $ since the last rebuild exceeds a fraction $ \mu $ of the number of vertices in $ \group{b} $ at the last rebuild.
+%
+% }
 
-    In the dynamic setting, on the insertion or deletion of a vertex $ v $, only $ k $ clusters containining $ v $, each from an input \clustering, and one \atom set $ A_{\clslabel(v)} $ have their sizes changed.
-    Therefore, when $ v $ is inserted or deleted, it takes $ O(k) $ time to maintain the sizes of all clusters and \atom sets.
-    To avoid checking and updating whether each \atom set $ A_{\clslabel} $ is selected at every update time $ t $, we use the fact that $ A_{\clslabel} $ is chosen if $ \est{s}_{\clslabel} \leq (1+\theta) \est{\atomSetSize}_{\clslabel} $ and $ \est{s}_{\clslabel} $ and $ \est{\atomSetSize}_{\clslabel} $ are $(1+\lambda)$-approximations of $ s_{\clslabel} $ and $ \atomSetSize{\clslabel} $, respectively.
-    This allows us to only needs to check and update the selection status of $ A_{\clslabel} $ when $ \atomSetSize{\clslabel} $ and the sizes of the $ k $ clusters containing $ A_{\clslabel} $ change by a factor of $ 1+\lambda $.
-    To measure the vary of $ \atomSetSize{\clslabel} $, we store $ \est{\atomSetSize}_{\clslabel} $ as a snapshot of $ \atomSetSize{\clslabel} $ at some previous time $ t' $ and only update it to the current $ \atomSetSize{\clslabel} $ when $ \atomSetSize{\clslabel} $ and $ \est{\atomSetSize}_{\clslabel} $ differ by a factor of $ 1+\lambda $.
-    For each group $ \group{b} $, rebuilding the clustering $ \cls{C}_{b} $ using \BandSeed every time new vertices are added or removed from $ \group{b} $ is too costly.
-    Instead, we only rebuild $ \cls{C}_{b} $ when the number of vertices added or removed from $ \group{b} $ since the last rebuild exceeds a fraction $ \mu $ of the number of vertices in $ \group{b} $ at the last rebuild.
-
-}
-The \clustering maintained by each copy is a \emph{candidate} solution.
-We estimate the costs of all candidates using {\color{red} Refer later}.
-At each update $ t $, the solution to the consensus clustering problem on the active set $ V_t $ is a candidate with the smallest estimated cost.
-
-We now describe $ \ObsDynSampleSolve $ on a fixed sample indices of input clustering and a fixed sampled shift.
-For convenience, suppose sampled the indices are $ 1,\ldots,k $, corresponding to the set of \clusterings $ \sampleSet = \{ \inpcls{1},\ldots,\inpcls{k} \} $.
 \paragraph{Data structures for \texorpdfstring{$ \ObsDynSampleSolve $}{DynamicCluster}.}\label{par:description_of_texorpdfstring_obsdynsamplesolve_dynamiccluster_}
-For the fixed sample $ \sampleSet $ and shift $ j $, one copy maintains the following records in hash dictionaries.
+$ \ObsDynSampleSolve $ maintains the following records in hash dictionaries.
 \begin{itemize}
     \item \textit{Input clusters and \atom sets.}
     For each nonempty cluster $ (\inpcls{i})_h $, we store a list of its active vertices, its size $ \inpclsSz{i,h}{t}=\card{(\inpcls{i})_h\cap V_t} $, and a stored size estimate $ \estInpClsSz{i,h}{t} $.
@@ -218,15 +216,6 @@ The distance identity in~\cref{sec:preliminaries} therefore updates each distanc
 \State Update the estimated cost of the candidate on $ \evaluationSet $
 \end{algorithmic}
 \end{algorithm} 
-
-For oblivious streams, we run independent copies of
-Algorithm~\ref{alg:dynamic}, sampling the input partitions and shifts independently for each copy.
-After each update we choose the copy with the smallest estimated cost, using one
-independently sampled collection
-of input partitions to estimate the cost of every copy. A query to the current partition
-uses identifiers from that copy.
-The adaptive construction uses a fixed family of sequences of input indices and accepts
-each initial clustering only after checking its cost.
 
 \subsubsection{Approximation ratio}
 We will show that, $ \ObsDynSampleSolve $ maintains a candidate with expected cost at most $ (\alpha+\nu)\OPT $ on the sample, where $ \alpha=601/500 $ and $ \nu=\varepsilon/8 $.
@@ -327,6 +316,9 @@ labels and distance counters have the stated space bound.
 
     The algorithm answer label and same-cluster queries in worst-case $O(1)$ time.
 \end{lemma}
+The adaptive construction uses a fixed family of sequences of input indices and accepts
+each initial clustering only after checking its cost.
+
 For adaptive updates we maintain the fixed samples of
 Lemma~\ref{lem:finite-lists} and all shifts on every sample.
 On a rebuild, draw roundings until an exactly evaluated candidate
