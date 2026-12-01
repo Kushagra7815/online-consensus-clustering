@@ -38,14 +38,15 @@ Let $ \mweight{e} = \min(\weight{e}, \weightminor{e}) $.
 The sum $ \summweight = \sum_{e} \mweight{e} $ over all unordered pairs $ e $ is therefore a lower bound on the optimal cost $ \OPT $.
 
 \tienlong{Rememeber to use throughout either identifier or labels}
-\subsection{Online and Dynamic Settings}\label{sub:online_and_dynamic_settings} % (fold)
+
 \paragraph{\texorpdfstring{\Clusterings}{Clusterings}'s Presentation.}
-In online and dynamic settings, we work with a label-based representation of clusterings.
+We work with a label-based representation of clusterings.
 In particular, in an input \clustering, each vertex is assigned a label so that two vertices are co-clustered if and only if they have the same label.
 In other words, all vertices in the same cluster are assigned the same label, and vertices in different clusters are assigned different labels.
 
 Given a label-based representation of a \clustering $ \cls{C} $, the notation $ \cls{C}(v) $ denotes the label of vertex $ v $ in $ \cls{C} $, and $ \cls{C}_{\ell} $ denotes a cluster of $ \cls{C} $ with label $ \ell $.
 
+\subsection{Online and Dynamic Settings}\label{sub:online_and_dynamic_settings} % (fold)
 \paragraph{Fully Dynamic Setting.}\label{par:fully_dynamic_setting} % (fold)
 Initially, we start with an empty graph (empty vertex set).
 At each update time $ t $, an adversary either inserts a new vertex or deletes an existing vertex.
@@ -86,32 +87,58 @@ We refer to the sequence of vertex updates (insertions and deletions) made by an
 
 
 
-On insertion-only streams, $\summweight{t}$ and $\OPT_t$ are nondecreasing. The
-majority decision for a pair assigns its endpoints to the same cluster
-if $\weight{e}<1/2$ and to different clusters if $\weight{e}>1/2$. If $\summweight{t}<1/2$, there are no ties. The expected number of
-pairs on which a uniform input disagrees with the majority decisions
-is then $\summweight{t}<1$, so some input realizes all of them. That \clustering
-attains $\OPT_t$. Label each cluster by its smallest arrival index to
-preserve all old labels while $B_t<1/2$.
+% On insertion-only streams, $\summweight{t}$ and $\OPT_t$ are nondecreasing. The
+% majority decision for a pair assigns its endpoints to the same cluster
+% if $\weight{e}<1/2$ and to different clusters if $\weight{e}>1/2$. If $\summweight{t}<1/2$, there are no ties. The expected number of
+% pairs on which a uniform input disagrees with the majority decisions
+% is then $\summweight{t}<1$, so some input realizes all of them. That \clustering
+% attains $\OPT_t$. Label each cluster by its smallest arrival index to
+% preserve all old labels while $B_t<1/2$.
 
+\subsection{Computing and Maintaining distances between two \clusterings.}\label{subsec:computing_and_maintaining_distances_between_two_clusterings} % (fold)
 
-\paragraph{Maintaining \clustering distances.}
-For \clusterings $C,P$, let $ \ncocls{C}$ count the pairs co-clustered in $C$
-and let $ \ncocls{C,P}$ count the pairs co-clustered in both $C$ and $P$. Then
-$\dist{C,P}=\ncocls{C}+\ncocls{P}-2\ncocls{C,P}$. Each term is the sum of $\binom b2$
-over the sizes $b$ of the clusters in $C$, the clusters in $P$, or
-their intersections, respectively. We can therefore evaluate one
-distance in $O(n)$ expected time or update it in expected amortized
-$O(1)$ time per insertion, deletion, or change of one vertex's label.
-We use the triangle inequality in the forms
-$|\dist{C,P}-\dist{A,P}|\le \dist{C,A}$ and $\dist{C,A}\le \cost(C)+\cost(A)$.
+Let $ \cls{C} $ and $ \cls{P} $ be two \clusterings of the vertex set $ V $.
+Their distance $ \dist{\cls{C},\cls{P}} $ can be computed in expected $ O(n) $ time, and maintained in $ O(1) $ expected amortized time per vertex insertion, vertex deletion, or change to one vertex's label in either \clustering.
 
-\tienlong{ I do not understand the last sentence in this paragraph written by AI:
-The algorithm can obtain a vertex's cluster identifier in any specified input in constant time and can sample a uniform input index in constant time.
-Input labels stay fixed while a vertex is active.
-We treat a reinserted vertex as a new vertex.
-We use a word RAM with counters and identifiers stored in a constant number of words at fixed accuracy.
-Dynamic perfect hashing gives worst-case constant lookup time and expected amortized constant time for insertions and deletions~\cite{Dietzfelbinger1994}. }
+To see that, we first express the distance between two \clusterings in terms of the numbers of co-clustered pairs.
+In particular, let $ \ncocls{\cls{C}} $ and $ \ncocls{\cls{P}} $ count the unordered pairs of distinct vertices co-clustered in $ \cls{C} $ and in $ \cls{P} $, respectively, and let $ \ncocls{\cls{C},\cls{P}} $ count those co-clustered in both.
+If the clusters of $ \cls{C} $ have sizes $ a_1,a_2,\dots,a_k $, then $ \ncocls{\cls{C}}=\sum_{i=1}^{k}\binom{a_i}{2} $.
+The same formula holds for $ \ncocls{\cls{P}} $ using the cluster sizes in $ \cls{P} $.
+To compute $ \ncocls{\cls{C},\cls{P}} $, consider a pair of labels $ (\clslabel_1,\clslabel_2) $.
+Let $ c_{\clslabel_1,\clslabel_2} $ be the number of vertices with label $ \clslabel_1 $ in $ \cls{C} $ and label $ \clslabel_2 $ in $ \cls{P} $.
+Then $ \ncocls{\cls{C},\cls{P}}=\sum_{\clslabel_1,\clslabel_2}\binom{c_{\clslabel_1,\clslabel_2}}{2} $.
+
+A pair contributes to the distance $ \dist{\cls{C},\cls{P}} $ if and only if it is co-clustered in exactly one of the two \clusterings, so
+\begin{align}
+    \dist{\cls{C},\cls{P}}=\ncocls{\cls{C}}+\ncocls{\cls{P}}-2\ncocls{\cls{C},\cls{P}}.\nonumber
+\end{align}
+This relation enables us to compute and maintain the distance between two \clusterings efficiently.
+\begin{lemma}\label{lem:maintain-clustering-distance}
+    Let $ \cls{C} $ and $ \cls{P} $ be two \clusterings of the vertex set $ V $.
+    \begin{enumerate}
+        \item On $ \card{V} = n $ vertices, $ \dist{\cls{C},\cls{P}} $ can be computed in $ O(n) $ expected time.
+        \item Let $ V_{t} $ be the set of active vertices of $ V $ at a time $ t $, the distance $ \dist{\cls{C}_{|V_{t}}, \cls{P}_{|V_{t}}} $ can be maintained in $ O(1) $ expected amortized time per vertex insertion, vertex deletion, or change to one vertex's label in either \clustering.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    At each time $ t $, we maintain three dictionaries on the active vertices, keyed by the label in $ \cls{C}_{|V_{t}} $, the label in $ \cls{P}_{|V_{t}} $, and the pair of labels, respectively.
+    The first two dictionaries store the current cluster sizes $ a_{\clslabel_1} $ and $ b_{\clslabel_2} $, and the third stores the size $ c_{\clslabel_1,\clslabel_2} $ of the intersection of the two clusters.
+    All dictionaries are initially empty and are updated as vertices are inserted, deleted, or relabeled.
+
+    We omit the subscript $ V_{t} $ as it is clear from context.
+
+    When a vertex $ v $ with labels $ (\clslabel_1,\clslabel_2) $ is inserted, we add $ a_{\clslabel_1} $, $ b_{\clslabel_2} $, and $ c_{\clslabel_1,\clslabel_2} $ to $ \ncocls{\cls{C}} $, $ \ncocls{\cls{P}} $, and $ \ncocls{\cls{C},\cls{P}} $, respectively.
+    We then increment the two cluster sizes $ a_{\clslabel_1} $ and $ b_{\clslabel_2} $ and their intersection size $ c_{\clslabel_1,\clslabel_2} $.
+    When $ v $ is deleted, we decrement these sizes and subtract the resulting values from the corresponding pair counts.
+    We remove any dictionary entry whose size becomes zero.
+    When a label of $ v $ changes, we treat it as a deletion with old labels followed by an insertion with new labels.
+
+    Each insertion or deletion changes one entry in each dictionary, so each update requires only a constant number of dictionary operations.
+    We implement the dictionaries using dynamic perfect hashing~\cite{Dietzfelbinger1994}, which supports lookups in worst-case $ O(1) $ time and insertions and deletions in expected amortized $ O(1) $ time.
+    Thus each update takes expected amortized $ O(1) $ time.
+
+    The distance $ \dist{\cls{C},\cls{P}} $ is obtained by simulating the sequence of $ n $ insertions of the vertices in $ V $, which takes expected $ O(n) $ time.
+\end{proof}
 
 \subsection{Local-vs-Global Arguments}
 \label{subsec:local.global}
@@ -215,6 +242,8 @@ The next lemma gives a reduction from consensus clustering with an arbitrary num
     Hence, the expected running time of the algorithm is $ O(k+\runtime{n,k}[\localAlg]) $.
 \end{proof}
 
+\tienlong{Need to bring back the derandomization lemma, it will be needed for the online algorithm}
+
 \paragraph{Boosting.}\label{par:boosting} % (fold)
 We present standard techniques to amplify an expected approximation guarantee into one that holds with constant probability, at the cost of a small additive loss in the approximation ratio.
 The idea is to run the algorithm multiple times and select the best solution among the candidates.
@@ -249,9 +278,9 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
     For a uniformly sampled input \clustering $ \cls{P} $, we have $ \expt{\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}}=\cost(\cls{C})-\cost(\cls{F}) $, and the triangle inequality gives $ \dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}\in[-D,D] $.
     Applying Hoeffding's inequality to the estimate $ \estcost(\cls{C}) - \estcost(\cls{F}) $:
     \begin{align*}
-        &\Pr\!\left[
+        &\Pr\!\left(
             \card{(\estcost(\cls{C})-\estcost(\cls{F}))-(\cost(\cls{C})-\cost(\cls{F}))}>\delta D
-        \right] \leq 2\exp\!\left(-\frac{2R(\delta D)^2}{(2D)^2}\right)
+        \right) \leq 2\exp\!\left(-\frac{2R(\delta D)^2}{(2D)^2}\right)
         = 2e^{-R\delta^2/2}
         \leq \frac{1}{6T^2}.
     \end{align*}

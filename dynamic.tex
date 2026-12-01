@@ -8,12 +8,90 @@ We present the algorithm and analysis for oblivious adversaries in~\cref{sub:obl
 Throughout, we use $ V_t $ to denote the active set at time $ t $.
 \subsection{Oblivious Adversary}\label{sub:oblivious.adversary} % (fold)
 \begin{lemma}\label{lem:dynamic.oblivious}
-    For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 \leq \varepsilon < 1$ and $0 < \zeta < 1 $.
+    For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
     Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$, and its expected space is $O_\varepsilon((n+1)\log^2((\nupdate+2)/\zeta))$ on $n$ active \tienlong{current?} vertices.
 
     The algorithm answer label and same-cluster queries in worst-case $O(1)$ time.
 \end{lemma}
 
+As in the offline setting, the local-to-global arguments in~\cref{subsec:local.global} reduce the problem to maintaining a \clustering for a constant number of input \clusterings.
+
+\begin{lemma}\label{lem:oblivious.dynamic.small.input}
+    Let $ k $ be an odd constant.
+    Given a consensus clustering instance with $ k $ input \clusterings, an evaluation multiset $ \evaluationSet $, and a tolerance $ 0<\tol\leq 1/8 $, there exists a randomized fully dynamic algorithm that maintains a \clustering $ \outcls{t} $ under an oblivious sequence of vertex insertions and deletions with the following guarantees.
+    \begin{itemize}
+        \item At each fixed update $ t $, the algorithm maintains a \clustering of expected cost $ \expt{\cost_t(\outcls{t})}\leq(601/500+\tol)\OPT_t $.
+        \item The algorithm changes $ O_{k,\tol}(t) $ cluster labels in total through the first $ t $ updates and answers label and same-cluster queries in worst-case $ O(1) $ time.
+        \item The algorithm also maintains the distance from $ \outcls{t} $ to each \clustering in $ \evaluationSet $ on the active set, using $ O_{k,\tol}(1+\card{\evaluationSet}) $ expected amortized time per update and $ O_{k,\tol}((n+1)(1+\card{\evaluationSet})) $ expected space on $ n $ active vertices.
+    \end{itemize}
+\end{lemma}
+We refer to the algorithm in~\cref{lem:oblivious.dynamic.small.input} as $ \ObsDynSampleSolve $.
+% On a vertex set $ V $ and $ k $ \clusterings $ \cls{C}_1, \cls{C}_2, \dots, \cls{C}_{k} $, at each update, $ \ObsDynSampleSolve(\{ \cls{C}_{1}, \cls{C}_{2}, \dots, \cls{C}_{k} \}, \evaluationSet) $ maintains a \clustering $ \outcls{} $ of $ V $ and the distances from $ \outcls{} $ to each \clustering in $ \evaluationSet $.
+We prove~\cref{lem:dynamic.oblivious} assuming~\cref{lem:oblivious.dynamic.small.input}.
+We assume that the number of updates $ \nupdate $ is known in advance, and we discuss how to remove this assumption in~\cref{rem:dynamic.nupdate.unknown}.
+
+\NewDocumentCommand{\trialIdxSet}{g}{%
+    \mathcal{T}\IfValueT{#1}{_{#1}}%
+} %
+\begin{proof}[Proof of~\cref{lem:dynamic.oblivious}]
+    Denote the input instance by $ m $ \clusterings $ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} $ over the vertex set $ V $.
+    Fix an oblivious sequence of at most $ \nupdate $ updates, where $ \nupdate\geq 1 $, and set $ \tol=\varepsilon/8 $ for $ 0<\varepsilon<1 $.
+    Let $ k $ be the least odd integer at least $ 25/\tol^2 $, set $ \delta=\tol/8 $, $ T=\left\lceil\frac{3}{\delta}\ln\frac{2\nupdate}{\zeta}\right\rceil, \card{\evaluationSet}=\left\lceil\frac{2}{\delta^2}\ln\frac{4\nupdate T^2}{\zeta}\right\rceil $.
+
+    Consider the following~\cref{alg:oblivious.dynamic}: at initialization, sample $ T $ independent multisets $ \trialIdxSet{1}, \trialIdxSet{2}, \cdots, \trialIdxSet{T} $ of $ k $ indices of input \clusterings each, and a separate evaluation multiset $ \evaluationSet $ of $ \card{\evaluationSet} $ indices of input \clusterings.
+    Each sample is drawn uniformly with replacement from $ \{ 1,2,\dots , m \} $.
+    For each multiset $ \trialIdxSet{i} $, maintain a \clustering $ \outcls{i} $ by running $ \ObsDynSampleSolve $ on $ \trialIdxSet{i} $ and $ \evaluationSet $ through the updates.
+    After each update, the solution to the whole input instance, restricted to the active set, is the candidate $ \outcls{i} $ with the smallest cost to $ \evaluationSet $.
+
+    \begin{algorithm2e}[htbp]
+        \DontPrintSemicolon
+        \caption{Fully dynamic consensus clustering against an oblivious adversary}
+        \label{alg:oblivious.dynamic}
+        Draw $ T $ independent multisets $ \trialIdxSet{1},\trialIdxSet{2}, \cdots, \trialIdxSet{T} $, where each $ \trialIdxSet{i} $ contains $ k $ indices drawn independently and uniformly with replacement from $ \{1,\ldots,m\} $
+
+        Sample an evaluation set $ \evaluationSet $, which is a multi set of $ \left\lceil\frac{2}{\delta^2}\ln\frac{4\nupdate T^2}{\zeta}\right\rceil $ indices drawn independently and uniformly with replacement from $ \{1,\ldots,m\} $
+
+        % \ForEach{$ i\in \{ 1,2, \dots, T \} $}{
+        %     Initialize a copy $ \ObsDynSampleSolve(\trialIdxSet{i}, \evaluationSet) $
+        % }
+        \ForEach{update $ t $}{
+            \ForEach{$ i\in \{ 1,2, \dots, T \} $}{
+                Maintain a solution $ (\outcls{i}, d_{i}) $ via $ \ObsDynSampleSolve(\trialIdxSet{i}, \evaluationSet) $, where $ d_{i} = \frac{1}{\card{\evaluationSet}}\sum_{j\in \trialIdxSet{i}} \dist{\outcls{i}, \inpcls{j|V_t}} $
+            }
+
+            $ \outcls \gets \outcls{i} $ with min $ d_{i} $  \tcp*{the solution at time $ t $}
+        }
+    \end{algorithm2e}
+
+    \noindent\textbf{Approximation ratio.}
+    Fix an update $ t $.
+    The oblivious update sequence fixes $ V_t $ before sampling, and conditional on a copy's $ k $ inputs, \cref{lem:oblivious.dynamic.small.input} gives an expected approximation ratio of $ 601/500+\tol $ on those inputs.
+    Applying~\cref{lem:local.to.global} with tolerance $ \tol $ gives an expected approximation ratio of $ \gamma=601/500+2\tol $ on the full instance at time $ t $.
+    Since the candidates are independent of $ \evaluationSet $, the candidate-selection bound from the proof of~\cref{lem:select-simple} applies at this update.
+    With our choices of $ T $ and $ \card{\evaluationSet} $, the probability that the selected candidate exceeds ratio $ \gamma+6\delta $ is at most
+    \begin{align*}
+        e^{-\delta T/3}+2T^2e^{-\card{\evaluationSet}\delta^2/2}
+        \leq \frac{\zeta}{2\nupdate}+\frac{\zeta}{2\nupdate}
+        =\frac{\zeta}{\nupdate}.
+    \end{align*}
+    A union bound over the updates gives this ratio simultaneously with probability at least $ 1-\zeta $.
+    Since $ \delta=\tol/8 $ and $ \tol=\varepsilon/8 $, we have $ \gamma+6\delta\leq 601/500+8\tol=601/500+\varepsilon<1.21+\varepsilon $.
+
+    \noindent\textbf{Update time, space, and queries.}
+    By~\cref{lem:oblivious.dynamic.small.input}, maintaining all $ T $ copies takes $ O_{k,\tol}(T(1+\card{\evaluationSet})) $ expected amortized time per update, and scanning their estimated costs takes $ O(T) $ additional time.
+    The copies use $ O_{k,\tol}((n+1)T(1+\card{\evaluationSet})) $ expected space on $ n $ active vertices.
+    Since both $ T $ and $ \card{\evaluationSet} $ are $ O_{\varepsilon}(\log((\nupdate+2)/\zeta)) $, these bounds give the claimed update time and space.
+    Each query uses the selected copy and takes worst-case $ O(1) $ time.
+\end{proof}
+
+\begin{remark}\label{rem:dynamic.nupdate.unknown}
+    To handle an unknown number of updates, start a new data structure immediately before update $ 2^j $ for each $ j=0,1,\ldots $, with failure probability at most $ \zeta/2^{j+1} $ and an update bound of $ 2^{j+1} $.
+    Initialize the structure by inserting the vertices active immediately before update $ 2^j $ in their order of arrival, then use it for updates $ 2^j $ through $ 2^{j+1}-1 $.
+    Since at most $ 2^j-1 $ vertices are active at initialization, these insertions and the subsequent $ 2^j $ updates together respect the update bound.
+    Through update $ t $, all initializations together process $ O(t) $ vertices, and the expected amortized time per update is $ O_{\varepsilon}(\log^2((t+2)/\zeta)) $.
+    A union bound over all phases gives total failure probability at most $ \sum_{j\geq 0}\zeta/2^{j+1}=\zeta $.
+  At each fixed update, a single trial achieves an expected approximation ratio of $ 1.21+\varepsilon $ and takes $ O_{\varepsilon}(1) $ expected amortized time per update.
+\end{remark} 
 Fix a parameter $ \tol $, whose value we specify later.
 As in~\cref{sec:offline}, let $ L=\lceil16k(\log_2(\lceil64k^2/\tol\rceil)+4)/\tol\rceil $, where $ k $ is the sample size.
 
@@ -25,8 +103,9 @@ We denote the procedure for maintaining one copy by $ \ObsDynSampleSolve $.
 At initialization, $ \ObsDynSampleSolve $ samples $ k $ input indices independently and uniformly with replacement and independently draws a uniform shift $ j $ from $ \{0,\ldots,L-1\} $.
 
 \tienlong{Add an overview like this.}
+\azgor{Currently, the offline version is written for only offline setting. seemed confusing to incorporate dynamic part there. We can add a detailed overview here, why approximating $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ still works.}
 {\color{blue}
-    Recall that in~\cref{alg:offline}, we first compute the \atom sets $ A_{\clslabel} $, their size $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ the size of a largest cluster containining $ A_{\clslabel} $, and  for each label vector $ \clslabel $.
+    Recall that in~\cref{alg:offline}, we first compute the \atom sets $ A_{\clslabel} $, their size $ \atomSetSize{\clslabel} $ and $ \est{s}_{\clslabel} $ the size of a largest cluster containining $ A_{\clslabel} $, and  for each label vector $ \clslabel $. \azgor{I have written this as list of label. }
     An atom set $ A_{\clslabel} $ is selected to form an \atom cluster $ \atomCls{\clslabel} $ if $ \est{s}_{\clslabel} \leq (1+\theta) \est{\atomSetSize}_{\clslabel} $, where $ \est{\atomSetSize}_{\clslabel} $ and $ \est{s}_{\clslabel} $ are $ (1+\lambda) $-approximations of $ \atomSetSize{\clslabel} $ and $ s_{\clslabel} $, respectively.
     Non selected \atom sets are assigned to a group $ \group{b} $ where $ b = \floor{\dfrac{\floor{\est{s}_{\clslabel}}+j}{L}} $.
     Let $ D_b = (b+1)L-j+1 $ then every \atom set in $ \group{b} $ satisfies $ s_{\clslabel} \leq D_{b} \leq 2^{L+2}s_{\clslabel} $.
@@ -48,64 +127,97 @@ At each update $ t $, the solution to the consensus clustering problem on the ac
 
 We now describe $ \ObsDynSampleSolve $ on a fixed sample indices of input clustering and a fixed sampled shift.
 For convenience, suppose sampled the indices are $ 1,\ldots,k $, corresponding to the set of \clusterings $ \sampleSet = \{ \inpcls{1},\ldots,\inpcls{k} \} $.
-\paragraph{Description of \texorpdfstring{$ \ObsDynSampleSolve $}{DynamicCluster}.}\label{par:description_of_texorpdfstring_obsdynsamplesolve_dynamiccluster_} % (fold)
-Consider a time step $ t $.
-For each cluster $ (\inpcls{i})_j $ of a \clustering $ \inpcls{i} \in \sampleSet $, we maintain its current size $ \inpclsSz{i,j}{t} = \card{(\inpcls{i})_j\cap V_t} $ while it is nonempty.
-To measure the vary of $ \inpclsSz{i,j}{t} $, we record a { \color{red} value/estimate} $ \estInpClsSz{i,j}{t} $, which is initialized to one when the cluster first becomes nonempty, replaced by the current size $ \inpclsSz{i,j}{t} $ when the larger of the two values exceeds $ 1+\lambda $ times the smaller.
-For each label vector $ \clslabel=(\clslabel_1,\ldots,\clslabel_k) $, where $ \clslabel_{i} $ is the label of a cluster in the \clustering $ \inpcls{i} $, let $ \atomSet{\clslabel} $ consist of the active vertices with those labels.
-\tienlong{Need to introduce this notation somewhere}
-We maintain its size $ \atomSetSize{\clslabel}=\card{\atomSet{\clslabel}} $ and its estimate $ \est{\atomSetSize}_{\clslabel} $ by the same rule.
-For each nonempty $ \atomSet{\clslabel} $, let $ s_{\clslabel} := \max_{i\in [k]}\inpclsSz{i,j}{t} $ be the maximum current size of its $ k $ containing clusters $ (\inpcls{i})_{\clslabel_i} $, and let $ \est{s}_{\clslabel} := \max_{i\in [k]} \estInpClsSz{i,j}{t} $ be the maximum of {\color{red} value/estimate}.
+\paragraph{Data structures for \texorpdfstring{$ \ObsDynSampleSolve $}{DynamicCluster}.}\label{par:description_of_texorpdfstring_obsdynsamplesolve_dynamiccluster_}
+For the fixed sample $ \sampleSet $ and shift $ j $, one copy maintains the following records in hash dictionaries.
+\begin{itemize}
+    \item \textit{Input clusters and \atom sets.}
+    For each nonempty cluster $ (\inpcls{i})_h $, we store a list of its active vertices, its size $ \inpclsSz{i,h}{t}=\card{(\inpcls{i})_h\cap V_t} $, and a stored size estimate $ \estInpClsSz{i,h}{t} $.
+    For each label vector $ \clslabel=(\clslabel_1,\ldots,\clslabel_k) $ attained by an active vertex, the \atom set $ \atomSet{\clslabel} $ consists of all active vertices with that vector.
+    Its record stores its members, its size $ \atomSetSize{\clslabel} $, its size estimate $ \est{\atomSetSize}_{\clslabel} $, and whether it is selected.
+    The largest size of an input cluster containing this set is $ s_{\clslabel}=\max_{i\in[k]}\inpclsSz{i,\clslabel_i}{t} $, and we obtain its estimate $ \est{s}_{\clslabel} $ by taking the maximum of the corresponding $ k $ stored estimates.
+    Each input cluster also stores a pointer to the selected \atom set it contains, if any.
+    The selection inequality gives $ s_{\clslabel}\leq(1+\lambda)^2(1+\theta)\atomSetSize{\clslabel}<2\atomSetSize{\clslabel} $, so each selected set occupies more than half of every input cluster containing it and the pointer is unique.
 
-On insertion or deletion of a vertex $ v $, $ \ObsDynSampleSolve $ performs the following steps.
+    \item \textit{Vertices and groups.}
+    Each active vertex stores its input label vector, its current \atom cluster or group, its label in the candidate \clustering, and pointers to its positions in the membership lists.
+    For each nonempty group $ \group{b} $, we store its members, its current \clustering $ \cls{C}_b $, its size $ \card{S_b} $ at the most recent rebuild, and the number $ e_b $ of entries and exits since that rebuild.
+    For a newly created group, both counters are initially zero.
+
+    \item \textit{Cost estimates.}
+    All copies use the same evaluation multiset $ \evaluationSet $, drawn independently of the copies by sampling input \clusterings uniformly with replacement.
+    For each draw in $ \evaluationSet $, a copy stores the distance from its candidate to that input \clustering on the active set, together with the cluster and intersection counts used to maintain the distance as in~\cref{sec:preliminaries}.
+\end{itemize}
+
+\paragraph{Overview.}
+On insertion or deletion of a vertex $ v $, only its $ k $ input clusters and its own \atom set change size.
+We first update these sizes and determine which stored estimates must be refreshed.
+The refreshed estimates identify the \atom sets whose selection or group index may change.
+We then update the \atom clusters, move vertices into or out of the affected groups, and rebuild a group only when sufficiently many vertices have entered or left it.
+Finally, we update the estimated cost of the resulting candidate.
 
 \paragraph{Step 1. Update sizes and estimates.}
-Let $ \clslabel=\clslabel(v) $ be the vector of input cluster labels of $ v $.
-Update the sizes and estimates of the $ k $ clusters $ (\inpcls{i})_{\clslabel_i} $ and of $ \atomSet{\clslabel} $ by the rule above.
-Add each input cluster whose estimate was initialized, refreshed, or discarded to a list $ \refreshList $.
-On deletion, retain the labels of $ v $ and its previous assignment until the update is complete.
+Let $ \clslabel=\clslabel(v) $.
+Update the sizes of $ \atomSet{\clslabel} $ and of the input clusters $ (\inpcls{i})_{\clslabel_i} $ for $ i\in[k] $.
+Initialize the estimate to one when a set first becomes nonempty and discard its estimate when it becomes empty.
+Otherwise, replace its stored estimate by its current size if the larger of the two values exceeds $ 1+\lambda $ times the smaller.
 
-\paragraph{Step 2. Update selected sets and group assignments.}
-Scan the clusters in $ \refreshList $ and test the selection inequality $ \est{s}_{\clslabel'}\le (1+\theta)\est{\atomSetSize}_{\clslabel'} $ for each distinct nonempty set $ \atomSet{\clslabel'} $ they contain.
-Also test $ \atomSet{\clslabel} $ if its own estimate was initialized or refreshed, and remove it from the selected sets if it became empty.
-Whenever a set gains or loses selected status, inspect the vertices in its containing input clusters to determine which of them join or leave a cluster formed around a selected set.
-For an inserted vertex, also check whether its labels agree with those of a selected set in a strict majority of the sampled positions and, if so, assign it to that set's cluster.
-For each affected set assigned to no selected set's cluster, compute its group from its estimated maximum size and the fixed shift as in~\cref{sec:size-bands}.
-List in $ \becomeGroup $ each set that enters a group or moves from one group to another, together with its destination.
+\textit{Implementation.}
+Use the labels of $ v $ to find or create its records on insertion, and use its membership pointers to remove it on deletion.
+List in $ \refreshList $ the input clusters whose estimates were initialized, refreshed, or discarded, and record separately whether the estimate of $ \atomSet{\clslabel} $ changed.
+Retain the labels and previous assignment of a deleted vertex, and the previous selection status of a disappearing \atom set, until their changes have been processed.
+For each positive size $ z $, maintain $ \floor{\log_2 z} $ by checking whether the unit update crosses a power of two, and copy this value when refreshing the estimate.
+
+\paragraph{Step 2. Update \atom clusters and group assignments.}
+Test the selection inequality $ \est{s}_{\clslabel'}\leq(1+\theta)\est{\atomSetSize}_{\clslabel'} $ for each nonempty \atom set $ \atomSet{\clslabel'} $ contained in a cluster in $ \refreshList $ or whose own estimate changed.
+Remove a disappearing set from the selection if it was selected.
+A vertex belongs to the \atom cluster $ \atomCls{\clslabel'} $ precisely when $ \atomSet{\clslabel'} $ is selected and its vector agrees with the vertex's vector in a strict majority of the $ k $ positions.
+For an affected vertex outside all \atom clusters, use its own label vector $ \clslabel' $ to determine its group $ \group{b} $, where $ b=\floor{(\floor{\log_2\est{s}_{\clslabel'}}+j)/L} $.
+
+\textit{Implementation.}
+Scan the membership lists of clusters in $ \refreshList $ to find the sets to test, processing each set once.
+Mark the members of each tested set and the inserted vertex, if any.
+Whenever a set gains or loses selected status, also mark the active vertices in its containing input clusters, since these are the only vertices that could join or leave its \atom cluster.
+After updating all selection pointers, inspect the $ k $ pointers for each marked vertex and count the positions pointing to each selected set.
+Assign the vertex to the \atom cluster whose set receives a strict majority, if one exists.
+Otherwise, compute its group index and compare it with the previous assignment.
+Record the departures from old groups, including that of a deleted vertex, and list the entries into new groups in $ \becomeGroup $ with their destinations.
+Process each marked vertex once, so a vertex whose group is unchanged contributes no entry or exit.
 
 \paragraph{Step 3. Update and rebuild the affected groups.}
-Remove departing vertices from their former groups, scan $ \becomeGroup $ to insert its sets into their destination groups, and give each entering vertex a fresh singleton label.
-If $ v $ is inserted into a set that stays in the same group, add $ v $ alone as a singleton.
-For each group $ \group{b} $, let $ S_b $ be its vertex set at the most recent rebuild, initially empty, and maintain a counter $ e_b $ of entries and exits since that rebuild.
-Count each entry and each exit separately, including when a vertex leaves and later reenters the same group.
-After processing all membership changes caused by the update, rebuild each affected nonempty group satisfying $ e_b>\mu\card{S_b} $ by calling $ \BandSeed(\group{b},\min\{D_b,\card{\group{b}}\},\mu) $.
-After a rebuild, store $ \card{S_b}\gets\card{\group{b}} $ and reset $ e_b $ to zero.
-Discard the record of any group that becomes empty, so that the next insertion into it triggers a rebuild.
+Remove departing vertices from their former groups and give each vertex entering a group a fresh singleton label.
+Increase $ e_b $ by the total number of entries into and exits from $ \group{b} $, counting an exit and a later reentry separately.
+After applying all membership changes caused by this update, rebuild each nonempty group with $ e_b>\mu\card{S_b} $ by setting $ \cls{C}_b=\BandSeed(\group{b},\min\{D_b,\card{\group{b}}\},\mu) $, where $ D_b=2^{(b+1)L-j+1} $.
+Store the current group size as $ \card{S_b} $ and reset $ e_b $ to zero after the rebuild.
 
-\paragraph{Step 4. Estimate the cost.}
-% Cost estimation to be described.
+\textit{Implementation.}
+Process the recorded departures and the entries in $ \becomeGroup $ using the group membership lists, then test the rebuild condition once per affected group.
+Discard the record of any group that is empty after these changes.
+A new group therefore rebuilds on its first insertion.
+Use distinct labels for \atom clusters, new singletons, and the clusters produced by each rebuild, and record each vertex's old and final labels when they differ.
+
+\paragraph{Step 4. Update the estimated cost.}
+The estimated cost of the candidate is its average distance to the \clusterings in $ \evaluationSet $ on the current active set.
+Update this average to account for the insertion or deletion of $ v $ and for the label changes in Steps~2 and~3.
+
+\textit{Implementation.}
+For each evaluation \clustering, update the counts for the candidate clusters, the input clusters, and their intersections using the inserted or deleted vertex and the vertices whose labels changed.
+A count that increases from $ z $ to $ z+1 $ adds $ z $ co-clustered pairs, and a count that decreases from $ z $ to $ z-1 $ removes $ z-1 $ such pairs.
+The distance identity in~\cref{sec:preliminaries} therefore updates each distance in expected amortized constant time per insertion, deletion, or label change.
 
 \begin{algorithm}[htbp]
-\caption{Maintaining one trial under vertex updates}
+\caption{Updating one candidate under a vertex insertion or deletion}
 \label{alg:dynamic}
 \begin{algorithmic}[1]
-\Require A fixed collection of input partitions and a random shift
-\For{each vertex insertion or deletion}
-    \State Update the sizes of input clusters and sets $A_x$ and refresh stored size estimates where needed
-    \State Update clusters formed around the selected sets $A_x$ and compute the resulting changes in membership of the groups $V_b$
-    \For{each affected group $V_b$}
-        \State Remove departing vertices and give newly assigned vertices fresh singleton labels
-        \State Add the number of membership changes to $e_b$
-        \If{$e_b>\mu|S_b|$}
-            \State $C_b\gets\BandSeed(V_b,\min\{D_b,|V_b|\},\mu)$ if $V_b\ne\varnothing$
-            \State Set $|S_b|\gets |V_b|$ and reset $e_b$ to zero
-        \EndIf
-    \EndFor
-    \State Update estimated costs for the changed labels
+\Require A vertex update, the fixed sample $ \sampleSet $, shift $ j $, and evaluation multiset $ \evaluationSet $
+\State Update the sizes of the affected input clusters and \atom set and refresh their estimates as needed
+\State Update the selected \atom sets and assign affected vertices to their \atom clusters or groups
+\State Remove departing vertices and assign fresh singleton labels to vertices entering groups
+\For{each affected nonempty group $ \group{b} $ with $ e_b>\mu\card{S_b} $ after counting all entries and exits}
+    \State Rebuild $ \cls{C}_b $ using $ \BandSeed(\group{b},\min\{D_b,\card{\group{b}}\},\mu) $ and restart its count
 \EndFor
+\State Update the estimated cost of the candidate on $ \evaluationSet $
 \end{algorithmic}
-% paragraph Description of \texorpdfstring{$ \ObsDynSampleSolve $}{DynamicCluster} (end)
-\end{algorithm}
+\end{algorithm} 
 
 For oblivious streams, we run independent copies of
 Algorithm~\ref{alg:dynamic}, sampling the input partitions and shifts independently for each copy.
@@ -116,7 +228,8 @@ uses identifiers from that copy.
 The adaptive construction uses a fixed family of sequences of input indices and accepts
 each initial clustering only after checking its cost.
 
-\subsubsection{Reusing a clustering before rebuilding}
+\subsubsection{Approximation ratio}
+We will show that, $ \ObsDynSampleSolve $ maintains a candidate with expected cost at most $ (\alpha+\nu)\OPT $ on the sample, where $ \alpha=601/500 $ and $ \nu=\varepsilon/8 $.
 
 The upper bound $D_b$ on input-cluster sizes controls the cost of assigning a vertex
 a singleton. Comparing optima through the vertices that have
@@ -152,7 +265,7 @@ $6\mu\sum_b|V_b|D_b\le12\mu KB/c\le\nu B/8$, by
 Lemma~\ref{lem:band-cuts}. Lemma~\ref{lem:combine-bands} now bounds the expected cost at any
 fixed update by $(\alpha+\nu)\OPT$ on the sample.
 
-\subsubsection{Update time}
+\subsubsection{Time Complexity}
 
 We charge scans for changes to the stored size estimates to the updates that
 caused them. We charge a rebuild of a group $V_b$ to the membership changes
@@ -206,38 +319,6 @@ Section~\ref{sec:preliminaries}. The current memberships, output
 labels and distance counters have the stated space bound.
 \end{proof}
 
-\begin{proof}[Proof of the oblivious-stream part of Theorem~\ref{thm:dyn-band}]
-Set $\nu=\varepsilon/8$ and take the least odd $k\ge25/\nu^2$.
-In each group $V_b$ use Lemma~\ref{band:linear-seed} with
-$\alpha=601/500$. The fixed-update estimate above gives
-expected approximation ratio $601/500+\nu$ on the sample, and
-Lemma~\ref{lem:local.to.global} gives expected approximation ratio
-$601/500+2\nu$ on the original inputs. Use Lemma~\ref{lem:select-simple} with
-$\delta=\nu/8$. The input partitions used to estimate candidate costs do not affect the
-rebuilding rules. Thus the lemma gives a simultaneous approximation ratio
-$601/500+\varepsilon$ with failure probability at most
-$\zeta$.
-
-The selection procedure uses $T=O(\nu^{-1}\Lambda)$ trials and
-$R=O(\nu^{-2}\Lambda)$ sampled input indices for estimating the cost of each trial.
-Lemma~\ref{lem:dynamic-work} and a scan of the $T$ estimated costs give
-expected amortized update time $O_\varepsilon(\Lambda^2)$ and
-expected space $O_\varepsilon((n+1)\Lambda^2)$. Exact hash lookups
-answer queries in worst-case constant time. Take $\varepsilon=1/125$
-for approximation ratio $1.21$.
-\end{proof}
-
-To handle an arbitrary number of updates, start a fresh structure
-at update $2^j$, for $j=0,1,\ldots$, with failure probability
-$\zeta/2^{j+1}$ and an upper bound of $2^{j+1}$ on the number
-of updates it processes. Initialize it by inserting the currently
-active vertices in their current arrival order, then use it
-through update $2^{j+1}-1$. Through update $t$, these initializations
-process $O(t)$ vertices in total, and the failure probabilities sum
-to at most $\zeta$. This gives the fixed-factor time bound with $t$
-in place of $U$. If the guarantee is only needed in expectation at
-each fixed time, one trial suffices and takes $O_\varepsilon(1)$
-expected amortized time per update.
 % subsection Oblivious Adversary (end)
 
 \subsection{Adaptive Adversary} \label{sec:adaptive.adversary}

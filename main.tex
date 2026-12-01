@@ -4,7 +4,16 @@
 \usepackage[margin=0.9in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools,array,booktabs,tabularx}
 \usepackage{dsfont}
-\usepackage{algorithm,algpseudocode,tikz,needspace}
+\usepackage{algorithm}
+\usepackage[linesnumbered, vlined, algo2e,ruled]{algorithm2e}
+% Let algpseudocode define the keywords shared by the two packages.
+\ExplSyntaxOn
+\clist_map_function:nN {For,ForAll,While,Repeat,If,Else,Return} \cs_undefine:c
+\ExplSyntaxOff
+\usepackage{algpseudocode,tikz,needspace}
+\makeatletter
+\let\c@algocf\c@algorithm
+\makeatother
 \usepackage{fvextra,thmtools,thm-restate,bbm}
 \usepackage[hidelinks,hypertexnames=false]{hyperref}
 \usepackage{xspace}
@@ -13,6 +22,7 @@
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{fact}[theorem]{Fact}
+\newtheorem{remark}[theorem]{Remark}
 \newcommand{\OPT}{\operatorname{OPT}}
 \newcommand{\algname}[1]{\textnormal{\textsc{#1}}}
 \newcommand{\Pivot}{\algname{Pivot}}
@@ -28,6 +38,7 @@
 \newcommand{\colnote}[3]{\textcolor{#1}{$\ll$\textup{\textsf{#2}}$\gg$\marginpar{\tiny\bf #3}}}
 \definecolor{greenlantern}{rgb}{0.0, 0.5, 0.0}
 \newcommand{\kushagra}[1]{\todo[color=yellow, inline]{kushagra: #1}}
+\newcommand{\azgor}[1]{\colnote{cyan}{#1--Azgor}{}}
 \newcommand{\tienlong}[1]{\colnote{greenlantern}{#1--Long}{TL}}
 \newcommand{\bug}[1]{\colnote{red}{#1--Bug}{Bug}}
 
@@ -50,9 +61,9 @@
 }
 \newcommand{\approxFactor}[1]{\gamma_{#1}}
 
-\newcommand{\PreClsCost}{\ensuremath{\text{PreClustering Cost}}\xspace}
-\newcommand{\GroupCost}{\ensuremath{\text{GroupingByScale Cost}}\xspace}
-\newcommand{\BandSeedCost}{\ensuremath{\text{SolveAndRound Cost}}\xspace}
+\newcommand{\PreClsCost}{\ensuremath{\text{Cost Involving \Atom{} Clusters}}\xspace}
+\newcommand{\GroupCost}{\ensuremath{\text{Cost Between Groups}}\xspace}
+\newcommand{\BandSeedCost}{\ensuremath{\text{Cost Within Groups}}\xspace}
 
 \newcommand{\dist}[1]{d\left(#1\right)}
 \NewDocumentCommand{\weight}{g}{%
@@ -233,7 +244,7 @@ $O_\varepsilon(\operatorname{poly}(t,m))$ time through arrival $t$.
 \Needspace{9\baselineskip}
 \begin{restatable}{theorem}{DynamicMain}
 \label{thm:dyn-band}
-For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 \leq \varepsilon < 1$ and $0 < \zeta < 1 $.
+For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
 Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$, and its expected space is $O_\varepsilon((n+1)\log^2((\nupdate+2)/\zeta))$ on $n$ active \tienlong{current?} vertices.
 
 Against an adaptive adversary, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation, with $O_\varepsilon(m^2)$ expected amortized update time and $O_\varepsilon((n+1)m^2)$ expected space. \tienlong{what is the probability of success for adaptive adversary?}
@@ -2436,14 +2447,14 @@ with input-cluster sizes at most $D$. The allowable error
 $\sigma sD$ lets us keep a bounded number of candidate clusters containing
 each vertex.
 
-\begin{lemma}\label{lem:band-packing}
-Under the assumptions of Lemma~\ref{band:linear-seed}, we can find
-feasible cluster LP weights of cost at most
-$\OPT+(500\sigma/601)sD$ in $O_{k,\sigma}(s)$ expected time
-and space. Every vertex belongs to a bounded number of sets
-of positive weight, and the weights have a common denominator
-depending only on $k,\sigma$.
-\end{lemma}
+% \begin{lemma}\label{lem:band-packing}
+% Under the assumptions of Lemma~\ref{band:linear-seed}, we can find
+% feasible cluster LP weights of cost at most
+% $\OPT+(500\sigma/601)sD$ in $O_{k,\sigma}(s)$ expected time
+% and space. Every vertex belongs to a bounded number of sets
+% of positive weight, and the weights have a common denominator
+% depending only on $k,\sigma$.
+% \end{lemma}
 \begin{proof}
 Let $w_{uv}=1-2d_{uv}$ be the saving in cost when $u,v$ are placed
 in the same cluster. The cost of a partition is the cost of the
