@@ -7,7 +7,7 @@ We present the algorithm and analysis for oblivious adversaries in~\cref{sub:obl
 
 Throughout, we use $ V_t $ to denote the active set at time $ t $.
 \subsection{Oblivious Adversary}\label{sub:oblivious.adversary} % (fold)
-In this section, we prove the following lemma, which implies~\cref{thm:dynamic.main} for oblivious adversaries.
+In this section, we prove the following lemma, which implies~\cref{thm:dyn-band} for oblivious adversaries.
 \begin{lemma}\label{lem:dynamic.oblivious}
     For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
     Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$, and its expected space is $O_\varepsilon((n+1)\log^2((\nupdate+2)/\zeta))$ on $n$ active \tienlong{current?} vertices.
