@@ -86,13 +86,27 @@ We refer to the sequence of vertex updates (insertions and deletions) made by an
 
 
 
-% On insertion-only streams, $\summweight{t}$ and $\OPT_t$ are nondecreasing. The
-% majority decision for a pair assigns its endpoints to the same cluster
-% if $\weight{e}<1/2$ and to different clusters if $\weight{e}>1/2$. If $\summweight{t}<1/2$, there are no ties. The expected number of
-% pairs on which a uniform input disagrees with the majority decisions
-% is then $\summweight{t}<1$, so some input realizes all of them. That \clustering
-% attains $\OPT_t$. Label each cluster by its smallest arrival index to
-% preserve all old labels while $B_t<1/2$.
+\paragraph{Exact majority clustering.}
+\label{par:exact-majority-clustering}
+On an insertion-only stream, let
+$\summweight{t}=\sum_{e\in\binom{V_t}{2}}\mweight{e}$.
+Both $\summweight{t}$ and $\OPT_t$ are nondecreasing. The majority
+decision for a pair $e$ co-clusters its endpoints if $\weight{e}<1/2$
+and separates them if $\weight{e}>1/2$.
+If $\summweight{t}<1/2$, no pair is tied. A uniformly chosen input
+clustering disagrees with these decisions on an expected
+$\summweight{t}<1$ pairs. Since this disagreement count is an integer,
+some input realizes every majority decision. It attains the pairwise
+lower bound $\summweight{t}$ and is therefore optimal. Every
+minimum-cost input realizes this same clustering, since any different
+pair decision has strictly larger cost.
+
+On insertions, the majority decisions on old pairs remain fixed.
+Labeling each cluster by its smallest arrival index therefore preserves
+all earlier labels while $\summweight{t}<1/2$, even if the
+minimum-cost input chosen to represent the clustering changes.
+The same argument applies to any fixed multiset of sampled inputs,
+with its own pair weights and cost.
 
 \subsection{Computing and Maintaining distances between two \clusterings.}\label{subsec:computing_and_maintaining_distances_between_two_clusterings} % (fold)
 
@@ -155,13 +169,19 @@ We also view $ \estcost $ and $ \estweight $ as the cost function and weight of 
     For any two \clusterings $ \cls{C} $, $ \cls{F} $: $ \dist{\cls{C}, \cls{F}} \leq \cost(\cls{C}) + \cost(\cls{F}) $, and $ \dist{\cls{C}, \cls{F}} \leq \estcost(\cls{C}) + \estcost(\cls{F}) $.
 \end{fact}
 
-For any $ \delta>0 $, let $ R(V):=\sum_{e\in\binom{V}{2}}\left(2\card{\estweight{e}-\weight{e}}-\delta\right)_{+} $, where $ (x)_{+}=\max\{x,0\} $.
+For any $\delta>0$ and any subset $W\subseteq V$, define
+\[
+ R(W)=\sum_{e\in\binom W2}
+       \left(2\card{\estweight{e}-\weight{e}}-\delta\right)_{+},
+ \qquad (x)_{+}=\max\{x,0\}.
+\]
+In particular, $R(W)\le R(W')$ whenever $W\subseteq W'$.
 
 The following lemma bounds  error in the estimated cost difference between two \clusterings.
 \begin{lemma}\label{lem:sample-difference}
     For any subset $ W\subseteq V $ and any two \clusterings $ \cls{C} $ and $ \cls{F} $ of $ V $, we have
     \begin{align}
-        \card{(\cost_W(\cls{C})-\cost_W(\cls{F}))-(\estcost_W(\cls{C})-\estcost_W(\cls{F}))} \le \delta\dist{\cls{C},\cls{F}}+R(V). \nonumber
+        \card{(\cost_W(\cls{C})-\cost_W(\cls{F}))-(\estcost_W(\cls{C})-\estcost_W(\cls{F}))} \le \delta\dist{\cls{C}|_W,\cls{F}|_W}+R(W). \nonumber
     \end{align}
 \end{lemma}
 \begin{proof}
@@ -176,19 +196,24 @@ The following lemma bounds  error in the estimated cost difference between two \
         } \nonumber \\
         &\le \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} 2\card{\estweight{e}-\weight{e}} \nonumber \\
         &\le \sum_{e\in \binom{W}{2}} (2\card{\estweight{e} - \weight{e}} - \delta)_{+} + \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} \delta  \nonumber \\
-        &\le R(V) + \delta \dist{\cls{C},\cls{F}}. \nonumber
+        &= R(W) + \delta \dist{\cls{C}|_W,\cls{F}|_W}. \nonumber
     \end{align}
 \end{proof}
 
 \begin{lemma}\label{lem:expected.R.V.is.bounded}
-    $ \expt{R(V)}\le\OPT_V/(k\delta) $.
+    For every subset $W\subseteq V$,
+    $\expt{R(W)}\le\OPT_W/(k\delta)$.
 \end{lemma}
 \begin{proof}
     For each pair $ e $, $ \left(2\card{\estweight{e} - \weight{e}} - \delta\right)_{+} \le \frac{( \estweight{e}-\weight{e} )^{2}}{\delta} $.
     Moreover, $ \expt{( \estweight{e}-\weight{e} )^{2}} = \frac{\weight{e}(1-\weight{e})}{k} $.
     Therefore, by linearity of expectation,
     \begin{align}
-        \expt{R(V)} = \sum_{e\in\binom{V}{2}} \expt{\left(2\card{\estweight{e} - \weight{e}} - \delta\right)_{+}} \le \sum_{e\in\binom{V}{2}} \frac{\weight{e}(1-\weight{e})}{k\delta} \le \frac{\OPT_V}{k\delta}. \nonumber
+        \expt{R(W)}
+        &\le \frac{1}{k\delta}\sum_{e\in\binom W2}
+                     \weight{e}(1-\weight{e}) \nonumber\\
+        &\le \frac{1}{k\delta}\sum_{e\in\binom W2}\mweight{e}
+         \le \frac{\OPT_W}{k\delta}. \nonumber
     \end{align}
 \end{proof}
 

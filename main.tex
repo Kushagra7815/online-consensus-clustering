@@ -646,28 +646,40 @@ and set $C_s^j=\mathcal C_{j,s}$.
 If $D_j(s)<1/4$, instead initialize the copy with the clustering
 consistent with all sampled majority decisions: two vertices
 $u,v$ are co-clustered exactly when $d_{j,\{u,v\}}<1/2$.
-This clustering exists and is optimal while $D_j(s)<1/4$, by the
-majority argument in the proof of \cref{sig:base}.
-Label each cluster by the smallest arrival
-index of one of its vertices. After rebuilding all copies, retain
+Since $B_j(s)\le2D_j(s)<1/2$, the exact-majority argument in
+\cref{sub:online_and_dynamic_settings} shows that this clustering
+exists, is optimal, and equals every minimum-cost sampled input.
+Choose such an input and label each cluster by the smallest arrival
+index of one of its vertices. The implementation below maintains
+these indices. After rebuilding all copies, retain
 the values $D_j(s)$ as their new disagreement baselines and mark
 all copies active. The copy samples, history scores, and selection
 threshold are not reset.
 
 \paragraph{Extending a candidate clustering.}
+For each copy and each of its sampled inputs, maintain a dictionary
+mapping every observed input-cluster label to the smallest arrival
+index of a vertex with that label. During candidate maintenance,
+update these dictionaries on every arrival, including for inactive
+copies and at rebuilds. A new input-cluster label is assigned the
+current arrival index; an existing entry remains unchanged.
+
 Suppose no rebuild is triggered at time $t$, and let $v_t$ be the
-arriving vertex. A pair is \emph{majority-positive} in copy $j$ if
-more than half that copy's sampled input clusterings co-cluster its
-endpoints. Extend each active copy $j$ from the most recent
+arriving vertex. Extend each active copy $j$ from the most recent
 rebuilding time $s$ as follows.
 If $D_j(s)<1/4$, activity guarantees that $D_j(t)<1/4$.
-Extend the exact majority clustering by placing $v_t$ in the cluster
-prescribed by its sampled majority relations to the earlier vertices,
-or in a new cluster if it has no majority-positive relation to an
-earlier vertex. The majority relation defines a clustering in this
-regime, so the
-assignment is well defined. Labels on earlier vertices persist;
-if a new cluster is created, label it by $t$.
+Choose a sampled input position
+\[
+ a\in\operatorname*{arg\,min}_{1\le b\le k}
+       \sum_{c=1}^k d(P_{j,b}|_{V_t},P_{j,c}|_{V_t}),
+\]
+and assign $v_t$ the smallest arrival index stored for its cluster
+in $P_{j,a}$. This input has minimum sampled cost and therefore
+realizes the exact majority clustering by
+\cref{sub:online_and_dynamic_settings}. All minimizing inputs
+realize the same clustering with the same earliest-arrival labels,
+so earlier labels persist even when the minimizing position changes.
+If the arriving vertex forms a new cluster, its label is $t$.
 
 Otherwise, let $x=x_j(v_t)$. For each initial cluster
 $S\in\mathcal C_{j,s}$, set
@@ -906,16 +918,10 @@ for $s\le t$,
 \[
  B_t-B_s\le2(D_t-D_s).
 \]
-We first justify the exact majority clustering used when $D_t<1/4$.
-More generally, whenever $B_t<1/2$, no pair is tied. A uniformly
-chosen input disagrees with the pairwise majority on an expected
-$B_t<1$ pairs. Since this number of disagreements is an integer,
-some input agrees with every majority decision. It attains the
-pairwise lower bound $B_t$ and is therefore optimal. All minimum-cost
-inputs realize this same clustering. On insertions, old pairs keep
-their majority decisions, so labeling each cluster by its smallest
-arrival index preserves earlier labels. This argument applies here
-because $B_t\le2D_t<1/2$.
+When $D_t<1/4$, we have $B_t\le2D_t<1/2$. The exact-majority
+argument in \cref{sub:online_and_dynamic_settings}, applied to the
+fixed sample, shows that the maintained clustering is optimal and
+that its earliest-arrival labels persist.
 
 Otherwise, let $s$ be the last rebuilding time. Assuming the offline
 calls so far succeeded, preparation gives
@@ -949,13 +955,19 @@ sampled inputs by $P_1,\ldots,P_k$. The identity
 follows pair by pair. Maintaining these distances with the
 cluster-intersection counts of \cref{lem:maintain-clustering-distance} takes
 $O(k^2)$ expected amortized time per arrival. In the majority regime,
-use a minimum-cost sampled input, whose cost is
-$k^{-1}\sum_j d(P_i|_{V_t},P_j|_{V_t})$, and label each cluster by
-its smallest arrival index. The majority argument above shows that
-this realizes the exact majority clustering.
+the sampled cost of input $P_i$ is
+$k^{-1}\sum_j d(P_i|_{V_t},P_j|_{V_t})$. Computing all row sums
+and selecting a minimum takes $O(k^2)$ time using the maintained
+distances. Maintain the earliest-arrival dictionaries described in
+\cref{sec:algorithms-online} for all $k$ inputs in $O(k)$ expected
+time per arrival. Once a minimum-cost input is selected, its entry
+for the arriving vertex's input-cluster label gives the required
+local label. This implements the majority assignment without
+searching earlier vertices.
 
-Tuple lookup takes $O(k)$ expected time per arrival, and preparing
-a clustering on $s$ vertices takes $O(ks)$ expected time. Over $n$
+In the prepared-clustering regime, tuple lookup and extension take
+$O(k)$ expected time per arrival. Preparing a clustering on $s$
+vertices takes $O(ks)$ expected time. Over $n$
 arrivals, the work beyond the offline calls is therefore
 $O(k^2n+knJ)$ in expectation, with at most $O(nJ)$ reported label
 changes. Storing the published labels in a vertex array supports
@@ -1083,11 +1095,13 @@ active time, by the cost argument in \cref{sig:base} with
 $\tau=\delta$. An earlier synchronized rebuild only restarts this
 guarantee sooner. Recall that $f_v^j$ is the cost on copy $j$'s sample.
 The cost-distance inequality in \cref{fact:triangle.inequality.with.cost} gives
-$d(C^j_v,F'_v)\le(a+1)f^j_v(F'_v)$. Therefore
-\cref{lem:sample-difference} bounds the true cost excess at
+$d(C^j_v,F'_v)\le(a+1)f^j_v(F'_v)$.
+Let $R_j(W)$ denote the remainder $R(W)$ from
+\cref{lem:sample-difference} for copy $j$'s sample. Then
+\cref{lem:sample-difference}, restricted to $V_v$, and the
+monotonicity $R_j(V_v)\le R_j(V_t)$ bound the true cost excess at
 every such time $v\le t$ by
-$[a-1+\delta(a+1)]f^j_t(F_t)+R_j(V_t)$, where $R_j$ is the
-error term from \cref{lem:sample-difference} for copy $j$. For $o>0$, Feige's inequality~\cite{Feige}
+$[a-1+\delta(a+1)]f^j_t(F_t)+R_j(V_t)$. For $o>0$, Feige's inequality~\cite{Feige}
 gives $f^j_t(F_t)\le(1+1/k)o$ with probability at least $1/13$.
 By \cref{lem:expected.R.V.is.bounded}, Markov's inequality gives
 $R_j(V_t)\le\delta o$ except with
@@ -1135,7 +1149,8 @@ at each endpoint except with probability $\zeta/8$ in total.
 Among any $r$ of these collections, at most a $\delta/2$ fraction have
 an error term exceeding $\delta o$. For the other collections \cref{lem:sample-difference}
 bounds the cost-difference error by $\delta d(C,C')+\delta o$
-at every $v\le t$. A collection whose error term exceeds $\delta o$ has error at most
+at every $v\le t$, since its remainder on $V_v$ is at most its
+remainder on $V_t$. A collection whose error term exceeds $\delta o$ has error at most
 $2d(C,C')$, by the pairwise cost formula. The claimed bound follows
 for the average on any $r$ collections and thus for the difference of
 the two minimum averages.
@@ -1331,8 +1346,13 @@ algorithm uses $O(T(k^2+Lg))$ expected amortized time per arrival.
 For each copy $j$, maintain $D_j(t)$ through the $k(k-1)/2$
 clustering distances in the proof of \cref{sig:base}. Updating these
 distances takes $O(k^2)$ expected amortized time per arrival,
-including when the copy is inactive. For an active copy, tuple
-lookup and extension take $O(k)$ expected time. The
+including when the copy is inactive. Update the earliest-arrival
+dictionaries for its $k$ sampled inputs in $O(k)$ expected time.
+For an active copy in the majority regime, select a minimum-cost
+sampled input from the maintained distances in $O(k^2)$ time and
+look up the arriving vertex's earliest-arrival label in that input.
+For an active copy extending a prepared clustering, tuple lookup
+and extension take $O(k)$ expected time. The
 cluster-intersection counters of \cref{lem:maintain-clustering-distance} update
 the candidate's distances to all $Lg$ evaluation inputs in
 $O(Lg)$ expected amortized time.
@@ -1692,8 +1712,8 @@ At each rebuild, use \cref{off:det} with accuracy $\varepsilon/2$.
 Write $\alpha=601/500+\varepsilon/2$ for the offline
 approximation ratio and $\tau=\varepsilon/2$ for the extension error
 tolerance. While $B_t<1/2$, publish the exact majority clustering with
-persistent labels, using the majority argument in the proof of
-\cref{sig:base} on all $m$ inputs.
+persistent labels, using the exact-majority argument of
+\cref{sub:online_and_dynamic_settings} on all $m$ inputs.
 
 At the first time $s$ with $B_s\ge1/2$, compute an offline initial
 clustering and make it locally optimal. Extend it using
