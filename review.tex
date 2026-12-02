@@ -1,0 +1,163 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\change}[1]{\par\smallskip{\color{blue}\textbf{Proposed change.} #1}\par}
+\newcommand{\OPT}{\mathrm{OPT}}
+
+\title{Review of Efficient Offline, Online, and Fully Dynamic Consensus Clustering}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Section 2. Preliminaries}
+
+\paragraph{Restricted optima.}
+Section 2 defines $\OPT_W$ as the cost on $W$ of a fixed global
+optimum. Sections 3 and 5 use it for the optimum of the restricted
+instance. Restricting a global optimum need not give a restricted optimum.
+\change{Define $\OPT_W=\min_{\mathcal C} f_W(\mathcal C)$ over clusterings
+of $W$. Use $f_W(\mathcal S^*)$ for the cost of restricting the
+chosen global optimum.}
+
+\paragraph{Access to input labels.}
+The update model says that an arrival reveals all $m$ input labels
+and that storing them is free. Literally reading all the labels
+would conflict with update times independent of $m$. The note
+about exposing the algorithm's internal randomness also conflicts
+with the private hashing used in Section 5.2.
+\change{State that each active vertex gives constant-time access to its
+label in any requested input clustering. Exclude the space of this
+read-only input representation from the algorithm's space bound.
+Define the adaptive adversary through its observed outputs, with
+private random choices unavailable to it.}
+
+\paragraph{Lemma 2.3, cost-difference inequality.}
+The penultimate line of the proof adds
+$2|\widehat d_e-d_e|-\delta$ over all pairs in $W$. A negative term
+from a pair on which the two clusterings agree can invalidate the inequality.
+The statement also loses the restriction to $W$, which the online analysis
+uses to bound error on earlier prefixes.
+\change{Define $R(W)=\sum_{e\in\binom W2}(2|\widehat d_e-d_e|-\delta)_+$.
+Sum the positive parts over $W$ and charge $\delta$ only to pairs on
+which the clusterings differ. This gives the bound
+$\delta d(\mathcal C|_W,\mathcal F|_W)+R(W)$. State the corresponding
+expectation bound $\mathbb E[R(W)]\le\OPT_W/(k\delta)$ in Lemma 2.4.}
+
+\paragraph{Lemma 2.6, boosting constants.}
+The proof uses an undefined $\zeta$ and an undefined sample size $R$.
+It also attributes the final bound to the comparison candidate
+$\mathcal C_\star$, and the claimed coefficient $7/3$ in the last
+estimate is too small.
+\change{Set $R=|\mathcal E|=\lceil 2\delta^{-2}\ln(12T^2)\rceil$.
+Apply the final inequality to the output $\mathcal S$ and use
+$\delta(2\gamma_1+1+\delta)/(1-\delta)\le 6\delta\le\alpha$
+for $\gamma_1\le2$ and $\delta\le1/12$. Handle $\OPT=0$ before
+the Markov calculation. Nonnegative cost and the zero expected
+cost then make every candidate optimal almost surely.}
+
+\section*{Section 3. Offline Consensus Clustering}
+
+\paragraph{Lemmas 3.1 and 3.3, scope of the statements.}
+Lemma 3.1 omits the oddness of $k$, which Appendix A uses to rule
+out zero pair weights $1-2d_{uv}$. Lemma 3.3 leaves the constrained
+optimum implicit.
+\change{State that $k$ is odd in Lemma 3.1. In Lemma 3.3, state
+that there exists a clustering containing every selected atom
+cluster as one of its clusters and with cost at most
+$\OPT+k^2\theta B$.}
+
+\paragraph{Lemma 3.7, support of the LP solution.}
+The statement gives the cost and denominator of the weights.
+The linear-time rounding proof also needs each vertex to belong to
+only a bounded number of sets of positive weight, as proved in Appendix A.
+\change{Add that each vertex belongs to $O_{k,\sigma}(1)$ sets
+of positive weight. State that the solver returns the support with
+its vertex lists, of total size $O_{k,\sigma}(s)$.}
+
+\paragraph{Duplicate bibliography entry.}
+Lemma 3.8 cites the same journal article under a different key
+from the other references to van Zuylen and Williamson.
+\change{Use \texttt{vZWdet} for the citation in Lemma 3.8 and
+keep a single entry for DOI \texttt{10.1287/moor.1090.0385}.}
+
+\section*{Section 4. Online Consensus Clustering}
+
+\paragraph{Section 4.2, optimality of the majority decisions.}
+The single-copy proof cites Section 2 for the majority-clustering
+property. The argument is commented out there. Algorithm 3 also uses it.
+\change{Restore the argument in the preliminaries. If $B_t<1/2$,
+there are no tied pairs. A uniformly chosen input clustering has
+expected number $B_t$ of disagreements with the pairwise majority
+decisions, so some input has zero disagreements. It attains the
+lower bound $B_t$. On insertions, decisions for old pairs remain
+fixed, so labels based on the first arrival in each cluster persist
+throughout this regime.}
+
+\paragraph{Section 4.2, implementing majority assignments.}
+The maintenance-time proof charges $O(k)$ expected time for tuple
+lookup and extension. A new tuple in the majority regime can share
+its cluster with a different tuple, so tuple lookup alone does not
+identify the correct label.
+\change{Maintain the least arrival index for each cluster of each
+sampled input. Compute the minimum-cost input from the maintained
+pairwise distances in $O(k^2)$ time per arrival (or maintain the row
+sums). Look up the new vertex's cluster in that input and use its
+least arrival index as the copy's local label. Every minimum-cost input
+realizes the same majority clustering in this regime.}
+
+\section*{Section 5. Fully Dynamic Algorithm}
+
+\paragraph{Section 5.1, unresolved cross-reference.}
+The opening refers to \texttt{thm:dynamic.main}, which does not
+resolve in the compiled draft.
+\change{Replace it with \texttt{thm:dyn-band}.}
+
+\paragraph{Algorithm 4, evaluation of candidates.}
+The score $d_i$ sums over the $i$th candidate's own sample
+$\mathcal T_i$ but divides by $|\mathcal E|$. The proof uses the
+independent evaluation multiset $\mathcal E$.
+\change{At time $t$, use
+$d_i=|\mathcal E|^{-1}\sum_{j\in\mathcal E}
+d(\mathcal S_t^{(i)},\mathcal P_j|_{V_t})$, counting repeated
+indices. Reserve $\mathcal S_t$ for the selected output.}
+
+\paragraph{Lemmas 5.2 and 5.4, transferring the offline bounds.}
+The proof invokes the offline atom and group bounds with stored
+estimates. Section 3 proves them for exact sizes. The adaptive proof
+also invokes a pointwise version of Lemma 5.4 that appears in its
+proof and in a commented-out part of the statement.
+\change{Give the two size estimates needed for the transfer.
+The estimate ratio $1+\lambda$ implies
+$s_\ell\le (1+\lambda)^2(1+\theta)a_\ell\le (1+2\theta)a_\ell$
+for selected sets, which gives the atom-cost bound. For comparable
+true sizes in the group-cut proof, bound the gap between the two
+stored logarithmic ranks by
+$\log_2 Q+1+2\log_2(1+\lambda)<\log_2 Q+4$.
+For the other pairs, retain the count based on their true sizes.
+State explicitly that Lemma 5.4 holds pointwise when every
+rebuild meets its cost bound pointwise.}
+
+\paragraph{Section 5.2 and Appendix C.1, sampling with multiplicity.}
+The deterministic family is generated by $(mk!)^2$ ordered seed
+pairs, and different pairs can generate the same sequence.
+Uniform averages over distinct sequences need not have the
+pairwise independence used in the proof.
+\change{Index the family by the ordered seed pairs $(a,b)$ and
+retain multiplicities in all averages. The algorithm may reuse a
+candidate for identical sequences, provided the analysis keeps the
+seed-pair weights.}
+
+\paragraph{Section 5.2, pair weights.}
+The adaptive selection proof uses $p_e$ for the fraction of
+inputs separating $e$. Section 2 reserves $p_e$ for the smaller
+of the two pair costs.
+\change{Use $d_e$ and $\widehat d_{I,e}$ for the original and sampled
+separation fractions. Then write
+$z_I=\sum_e(\widehat d_{I,e}-d_e)^2$ and
+$\sum_e d_e(1-d_e)\le\sum_e p_e\le\OPT$.}
+
+\end{document}

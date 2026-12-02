@@ -204,7 +204,7 @@ cluster from the rest of the vertices.
 Outputting the \atom{} clusters increases the
 optimum cost by at most \(k^2\theta\summweight\).
 \end{lemma}
-
+\tienlong{This lemma statement is not formal.}
 \begin{proof}
 Let \(\cls{C}^\star\) be an optimal \clustering for the \(k\) inputs.
 Let \(\cls{C}'\) consist of all the \atom{} clusters together with
@@ -368,7 +368,7 @@ Fix a \clustering of \(R\) before drawing the shift. Grouping can increase the c
 most \(1\). Vertices in the same \atom{} set stay in the same group.
 If two vertices in distinct \atom{} sets share an input cluster,
 some other input separates them, so their pair \(e\) satisfies
-\(\mweight{e}\ge 1/k\). Consider a positive pair \(e\) between distinct \atom{} sets
+\(\mweight{e}\ge 1/k\). Consider a positive pair \(e\) in \(R\) between distinct \atom{} sets
 \(\atomSet{\ell}\) and \(\atomSet{\ell'}\). We consider two cases.
 
 \emph{Case 1.} Suppose \(s_\ell/s_{\ell'}\in[1/Q,Q]\).
@@ -401,21 +401,26 @@ let \(N(u)\) be its positive neighbors \(v\in R\) with
 \(s_{\clslabel(v)}<s_{\clslabel(u)}/Q\).
 Each \(v\in N(u)\) shares some input cluster with \(u\).
 Thus \(N(u)\) lies in the union of at most \(k\) input clusters,
-each of size less than \(s_{\clslabel(v)}\), giving
+each of size less than \(s_{\clslabel(u)}/Q\), giving
 \(\card{N(u)}\le ks_{\clslabel(u)}/Q\).
 
-If \(N(u)\) is nonempty, one of these shared clusters contains
-\(\atomSet{\ell}\), so \(a_\ell<s_\ell/Q\le s_\ell/2\). The largest
-input cluster containing \(u\) has \(s_\ell-a_\ell\) vertices
-outside \(\atomSet{\ell}\), each contributing at least \(1/k\) to
-the sum of pair weights incident to \(u\). Hence
+If \(N(u)\) is nonempty, one of these input clusters contains the
+\atom{} set of \(u\), so
+\(a_{\clslabel(u)}<s_{\clslabel(u)}/Q\le s_{\clslabel(u)}/2\).
+The largest input cluster containing \(u\) has
+\(s_{\clslabel(u)}-a_{\clslabel(u)}\) vertices outside its \atom{} set,
+each contributing at least \(1/k\) to the sum of pair weights incident
+to \(u\). Hence
 \[
     \card{N(u)}
-    \le \frac{ks_\ell}{Q}
-    \le \frac{2k^2}{Q}\cdot\frac{s_\ell-a_\ell}{k}
+    \le \frac{ks_{\clslabel(u)}}{Q}
+    \le \frac{2k^2}{Q}\cdot
+        \frac{s_{\clslabel(u)}-a_{\clslabel(u)}}{k}
     \le \frac{2k^2}{Q}\sum_{v\in V\setminus\{u\}}\mweight{uv}.
 \]
-Summing over \(u\in R\), we get
+The bound on \(\card{N(u)}\) also holds when \(N(u)\) is empty. Each
+pair in \(E_2\) is counted at its endpoint with the larger size
+parameter, so
 \[
 \begin{aligned}
     \card{E_2}
@@ -453,236 +458,340 @@ The groups partition \(R\), and \(D_b\le Ks_{\clslabel(u)}\) for each
 
 \subsubsection{Cost within groups}
 \label{subsec:cluster-lp}
+We will now bound the cost of the \clustering returned by
+Algorithm~\ref{alg:band-seed} for a group. Fix a group \(\group{b}\)
+and let \(s=\card{\group{b}}\) and \(D=\min\{D_b,s\}\). All costs here
+are with respect to the \(k\) inputs restricted to \(\group{b}\). Step~\ref{step:band-seed-lp} of Algorithm~\ref{alg:band-seed}
+computes the LP weights using the following lemma.
 
-The third term is the sum of the costs returned by
-Algorithm~\ref{alg:band-seed}. Fix a group \(\group{b}\) and let
-\(s=\card{\group{b}}\) and \(D=\min\{D_b,s\}\). All costs in this
-subsection are with respect to the \(k\) inputs restricted to
-\(\group{b}\). For a pair \(r,v\), \(\weight{rv}\) is the fraction of
-these inputs separating \(r,v\), and \(x_{rv}\) is the LP distance from
-Step~\ref{step:band-seed-lp}.
+\begin{lemma}
+\label{lem:band-packing}
+For the fixed group, we can compute feasible cluster LP weights \(z\)
+with objective value at most
+\[
+    \OPT+\frac{500\sigma}{601}sD
+\]
+in \(O_{k,\sigma}(s)\) expected time. The weights are multiples of
+\(1/J\) for some positive integer \(J\) depending only on \(k,\sigma\).
+\end{lemma}
+We defer the proof of Lemma~\ref{lem:band-packing} to Appendix~\ref{app:packing} to
+keep the analysis focused. We now bound the expected cost of rounding
+the LP solution within a group.
+Let \(\mathrm{LP}_b(z)\) denote the objective value at \(z\) in
+Step~\ref{step:band-seed-lp}, given by
+\[
+    \mathrm{LP}_b(z)
+    = \sum_{\{u,v\}\in\binom{\group{b}}{2}}
+        \bigl[\weight{uv}+(1-2\weight{uv})x_{uv}\bigr].
+\]
 
 \begin{lemma}
 \label{lp:hybrid}
-For any feasible LP weights \(z\), the rounding rule drawn by
-Algorithm~\ref{alg:band-seed} has expected cost at most \(601/500\)
-times the LP objective value at \(z\). If each of the \(s\) vertices
-belongs to at most \(h_0\) sets of positive LP weight, the \Pivot{} rule
-takes \(2^{O(k+h_0)}s\) expected time.
+For any feasible LP weights \(z\), the rounding step of
+Algorithm~\ref{alg:band-seed} returns \(\cls{C}_b\) satisfying
+\[
+    \expt{\cost_{\group{b}}(\cls{C}_b)}
+    \le \frac{601}{500}\,\mathrm{LP}_b(z).
+\]
 \end{lemma}
 
 \begin{proof}
-Fix \(z\). Let \(\alpha=601/500\) and let \(u,v,w\) be the probabilities
-in Algorithm~\ref{alg:band-seed}. The expected cost is the weighted sum
-of the conditional expected costs of the three rules. Both the input
-distances and the LP distances satisfy the triangle inequality. For the
-LP distances this follows because \(x_{ij}\) is half the total weight of
-sets containing exactly one of \(i,j\).
+Fix \(z\). In Step~4 of Algorithm~\ref{alg:offline}, \BandSeed{}
+chooses one of three rounding rules at random. Let \(p_1=\alpha/2\),
+\(p_2=\alpha-1\), and \(p_3=1-p_1-p_2\) be their respective
+probabilities, where \(\alpha=601/500\). Fix a pair \(\{u,v\}\).
 
-Fix a pair with input distance \(d\) and LP distance \(x\).
-The total rate of the LP sets containing at least one endpoint is
-\(2-(1-x)=1+x\), and the rate of those containing exactly one is \(2x\).
-Cluster-based rounding assigns each vertex to the first set containing
-it, with the nonempty assigned subsets forming the output clusters. A
-pair is separated exactly when the first set containing either endpoint
-contains just one, which has probability \(2x/(1+x)\). The corresponding
-expected cost is
-\(d+(1-2d)2x/(1+x)\).
-A uniform input separates the pair with probability \(d\), giving
-expected cost \(2d(1-d)\).
-The pair's LP cost is \(d+(1-2d)x\). Subtracting the weighted costs of
-the first two roundings from \(\alpha\) times the LP cost leaves
+\emph{Rounding by priority~\cite{CCLLNV2024,clusterLP25}.}
+The sets containing at least one endpoint have total weight
+\(1+x_{uv}\), and those containing exactly one have total weight
+\(2x_{uv}\). With exponential priorities, the pair is separated with probability
+\(2x_{uv}/(1+x_{uv})\). Hence, the expected cost is
 \[
-    F(d,x)=wd+2vd^2+\alpha(1-2d)y,\qquad y=\frac{x^2}{1+x}.
-\]
-It suffices to bound the expected \Pivot{} cost by
-\(\sum_e F(\weight{e},x_e)/w\), where \(x_e=x_{ij}\) for \(e=\{i,j\}\).
-
-Call a pair \emph{LP-positive} when \(4d+x<5/2\) and
-\emph{LP-negative} otherwise. When the decision follows this sign,
-\(F(d,x)/w\) bounds its cost. For an LP-positive pair with \(d\le 1/2\),
-\(F-wd\ge 0\) directly. For an LP-positive pair with \(d>1/2\),
-\(x<1/2\), hence \(y\le 1/6\). Since \(2d-1\le d^2\),
-\(F-wd\ge (2v-\alpha/6)d^2\ge 0\). For an LP-negative pair,
-\[
-    F-w(1-d)=2vd^2+(1-2d)(\alpha y-w).
-\]
-If \(d<1/2\), then \(x\ge 1/2\), and \(\alpha y\ge\alpha/6\ge w\).
-If \(d\ge 1/2\), use \(\alpha y-w\le\alpha/2-w=2v\) and
-\(2d-1\le d^2\) to get \(F-w(1-d)\ge0\).
-
-Consider a triangle with LP-positive edges \(1,2\) and LP-negative edge
-\(3\). Across its three possible pivots, the opposite-edge decisions
-cost \((1-d_1)+(1-d_2)+d_3\). The exact certificate in
-Appendix~\ref{app:hybrid} shows that, for all \(d_i,x_i\) satisfying the
-triangle inequalities and these signs,
-\[
-    \sum_{i=1}^{3} F(d_i,x_i)\ge w(2-d_1-d_2+d_3).
+    \weight{uv}\left(1-\frac{2x_{uv}}{1+x_{uv}}\right)
+    +(1-\weight{uv})\frac{2x_{uv}}{1+x_{uv}}
+    =\weight{uv}+(1-2\weight{uv})\frac{2x_{uv}}{1+x_{uv}}.
 \]
 
-Fix the set of vertices still unassigned in a step of \Pivot{}. A pair's
-decision is made in that step if at least one of its endpoints is
-assigned. Sum the costs of these decisions over all possible pivots.
-Decisions incident to the pivot and decisions that follow their sign
-satisfy the individual bound. Every other decision is opposite the pivot
-in a triangle with two LP-positive edges and one LP-negative edge. For
-each such triangle, use the certificate for the three opposite-edge
-decisions together. Dividing by the number of possible pivots bounds the
-conditional expected step cost by the expected sum of \(F(\weight{e},x_e)/w\)
-over the pairs decided in the step. Each pair is decided once during the
-algorithm. Summing proves the \Pivot{} bound. Adding the weighted expected costs of the
-other two rules to \(w\) times this bound gives the stated factor.
+\emph{Uniform input.}
+A uniformly chosen input separates the pair with probability
+\(\weight{uv}\), so its expected cost is
+\(\weight{uv}(1-\weight{uv})+(1-\weight{uv})\weight{uv}=2\weight{uv}(1-\weight{uv})\).
 
-To implement \Pivot{}, give each vertex a key of weight \(4/k\) for
-each pair (input index, label), and a key of weight \(z_S\) for each
-positive-weight LP set containing it. Use distinct identifiers for the two
-types. The weight of a pair's common keys is \(4(1-d)+(1-x)\).
-It exceeds \(5/2\) exactly for LP-positive pairs. For each vertex,
-enumerate its subsets of keys with weight greater than \(5/2\) and store
-the vertex in a list indexed by each such subset. In a pivot step, the
-pivot's lists contain exactly the pivot and its unassigned LP-positive
-neighbors, with possible duplicates. Deduplicate the vertices and remove
-their entries from all lists. The number of stored entries and the total
-number of entries scanned are both at most \(s2^{k+h_0}\). With hashing
-for the list indices, the total expected time is \(2^{O(k+h_0)}s\).
+\emph{\Pivot{}.}
+For each pair \(\{u,v\}\), define
+\[
+\begin{aligned}
+    F_{uv}
+    &= \alpha\bigl[\weight{uv}+(1-2\weight{uv})x_{uv}\bigr]\\
+    &\quad -p_1\left[\weight{uv}+
+          (1-2\weight{uv})\frac{2x_{uv}}{1+x_{uv}}\right]
+          -2p_2\weight{uv}(1-\weight{uv})\\
+    &= p_3\weight{uv}+2p_2\weight{uv}^2
+          +\alpha(1-2\weight{uv})\frac{x_{uv}^2}{1+x_{uv}}.
+\end{aligned}
+\]
+Let \(\cls{C}_b^{(3)}\) be the output of \Pivot{}. Suppose for now that
+\begin{equation}
+\label{eq:band-pivot-bound}
+    \expt{\cost_{\group{b}}(\cls{C}_b^{(3)})}
+    \le \sum_{\{u,v\}\in\binom{\group{b}}{2}}\frac{F_{uv}}{p_3}.
+\end{equation}
+Now the expected cost of $\cls{C}_b$ is: 
+\[
+\begin{aligned}
+    \expt{\cost_{\group{b}}(\cls{C}_b)}
+    &= \sum_{\{u,v\}\in\binom{\group{b}}{2}}
+        \Biggl[
+        p_1\left(\weight{uv}
+            +(1-2\weight{uv})\frac{2x_{uv}}{1+x_{uv}}\right)\\
+    &\qquad\qquad {}+2p_2\weight{uv}(1-\weight{uv})
+        \Biggr]
+        +p_3\expt{\cost_{\group{b}}(\cls{C}_b^{(3)})}\\
+    &\le \sum_{\{u,v\}\in\binom{\group{b}}{2}}
+        \Biggl[
+        p_1\left(\weight{uv}
+            +(1-2\weight{uv})\frac{2x_{uv}}{1+x_{uv}}\right)\\
+    &\qquad\qquad {}+2p_2\weight{uv}(1-\weight{uv})+F_{uv}
+        \Biggr]\\
+    &= \alpha\sum_{\{u,v\}\in\binom{\group{b}}{2}}
+        \bigl[\weight{uv}+(1-2\weight{uv})x_{uv}\bigr]\\
+    &= \alpha\,\mathrm{LP}_b(z).
+\end{aligned}
+\]
+It remains to prove~\eqref{eq:band-pivot-bound}. Call a pair \(\{u,v\}\) \emph{LP-positive} if
+\(4\weight{uv}+x_{uv}<5/2\) and \emph{LP-negative} otherwise. We use the following simplified restatement of the weighted \Pivot{}
+bound of van Zuylen and Williamson~\cite[Theorem~3.1 and Remark~3.1]{vanZuylenWilliamson2009}.
+
+Suppose \(F_{uv}\ge p_3\weight{uv}\) for every LP-positive pair
+and \(F_{uv}\ge p_3(1-\weight{uv})\) for every LP-negative pair.
+If every triangle with \(\{a,b\}\) and \(\{a,c\}\) LP-positive and
+\(\{b,c\}\) LP-negative satisfies
+\[
+    F_{ab}+F_{ac}+F_{bc}
+    \ge p_3\bigl[(1-\weight{ab})+(1-\weight{ac})+\weight{bc}\bigr],
+\]
+then \Pivot{} with uniform random pivots returns \(\cls{C}_b^{(3)}\)
+with
+\[
+    \expt{\cost_{\group{b}}(\cls{C}_b^{(3)})}
+    \le \sum_{\{u,v\}\in\binom{\group{b}}{2}}\frac{F_{uv}}{p_3}.
+\]
+We first verify the pair condition. Let \(y_{uv}=x_{uv}^2/(1+x_{uv})\).
+
+\begin{itemize}
+    \item \emph{LP-positive pairs.} We have
+    \[
+        F_{uv}-p_3\weight{uv}
+        =2p_2\weight{uv}^2+\alpha(1-2\weight{uv})y_{uv}.
+    \]
+    Both terms are nonnegative when \(\weight{uv}\le 1/2\).
+    If \(\weight{uv}>1/2\), the LP-positive condition gives
+    \(x_{uv}<1/2\), so \(y_{uv}\le 1/6\). Using
+    \(2\weight{uv}-1\le\weight{uv}^2\), we get
+    \[
+        F_{uv}-p_3\weight{uv}
+        \ge 2p_2\weight{uv}^2-\frac{\alpha}{6}(2\weight{uv}-1)
+        \ge (2p_2-\alpha/6)\weight{uv}^2\ge 0.
+    \]
+
+    \item \emph{LP-negative pairs.} We have
+    \[
+        F_{uv}-p_3(1-\weight{uv})
+        =2p_2\weight{uv}^2+(1-2\weight{uv})(\alpha y_{uv}-p_3).
+    \]
+    If \(\weight{uv}\le 1/2\), the LP-negative condition gives
+    \(x_{uv}\ge 1/2\). Then \(\alpha y_{uv}\ge\alpha/6\ge p_3\),
+    so both terms are nonnegative. If \(\weight{uv}>1/2\), then
+    \(x_{uv}\le 1\) gives \(\alpha y_{uv}-p_3\le\alpha/2-p_3=2p_2\).
+    Since \(1-2\weight{uv}<0\), we get
+    \[
+        F_{uv}-p_3(1-\weight{uv})
+        \ge 2p_2\weight{uv}^2-2p_2(2\weight{uv}-1)
+        =2p_2(1-\weight{uv})^2\ge 0.
+    \]
+\end{itemize}
+Appendix~\ref{app:hybrid} verifies the triangle condition.
+The weighted \Pivot{} bound now gives~\eqref{eq:band-pivot-bound}.
 \end{proof}
 
+We now bound the expected cost and running time of \BandSeed{} on a group.
 \begin{lemma}
 \label{band:linear-seed}
-Fix an odd \(k\) and \(0<\sigma<1\). Given \(k\) input \clusterings of
-\(s\) vertices with input-cluster sizes at most \(D\), \BandSeed{} returns
-an explicit \clustering of expected cost at most
+On \(\group{b}\), \BandSeed{} returns an explicit \clustering \(\cls{C}_b\) satisfying
 \[
-    \frac{601}{500}\,\OPT+\sigma sD.
-\]
-It uses \(O_{k,\sigma}(s)\) expected time and \(O_{k,\sigma}(s)\) words.
+    \expt{\cost_{\group{b}}(\cls{C}_b)}
+    \le \frac{601}{500}\OPT+\sigma sD,
+\] in  expected
+time \(O_{k,\sigma}(s)\)
 \end{lemma}
 
 \begin{proof}
-By Lemma~\ref{lem:band-packing}, Step~\ref{step:band-seed-lp} constructs
-feasible LP weights \(z\) of objective value at most
-\(\OPT+(500\sigma/601)sD\) in \(O_{k,\sigma}(s)\) expected time and
-space. Each vertex belongs to at most \(h_0=O_{k,\sigma}(1)\) sets of
-positive weight, and the weights are multiples of \(1/J\) for an
-integer \(J\) depending only on \(k,\sigma\). Conditional on \(z\),
-Lemma~\ref{lp:hybrid} bounds the expected cost of the returned
-\clustering by
+By Lemmas~\ref{lem:band-packing} and~\ref{lp:hybrid}, we have
 \[
-    \frac{601}{500}\left(\OPT+\frac{500\sigma}{601}sD\right)
+    \expt{\cost_{\group{b}}(\cls{C}_b)}
+    \le \frac{601}{500}\left(\OPT+\frac{500\sigma}{601}sD\right)
     = \frac{601}{500}\OPT+\sigma sD.
 \]
+\emph{Running time.}
+By Lemma~\ref{lem:band-packing}, the LP step takes \(O_{k,\sigma}(s)\)
+expected time and returns weights that are multiples of \(1/J\). The weights of the sets
+containing each vertex sum to one, so each vertex belongs to at
+most \(J\) positive-weight sets.
 
-The \Pivot{} rule takes \(O_{k,\sigma}(s)\) expected time by
-Lemma~\ref{lp:hybrid}. For cluster-based rounding, group the
-positive-weight sets by the integer rate \(Jz_S\). Choose a rate class
-with probability proportional to its rate times its number of remaining
-sets, then choose and remove a uniform set from that class. Repeating this
-gives the same order as the exponential priorities. There are at most
-\(J\) classes and \(O_{k,\sigma}(s)\) vertex--set memberships, so this
-rule takes \(O_{k,\sigma}(s)\) time and words. Returning a uniform input
-also fits these bounds. Algorithm~\ref{alg:band-seed} runs the selected
-rule once and returns its output. This proves both the expected time
-bound and the space bound.
+For cluster-based rounding, group the sets by their positive
+weight \(z_S\). Choose a class with probability proportional to
+its weight times its remaining size, then choose and remove a
+uniform set from that class. By the memoryless property, this
+samples the exponential priority order. There are at most \(J\)
+classes and \(Js\) vertex--set memberships, so generating the
+order and assigning vertices take \(O_{k,\sigma}(s)\) expected
+time.
+
+For \Pivot{}, give each vertex a key of weight \(4/k\) for each
+input, indexed by the input index and the vertex's cluster label.
+Use a separate key of weight \(z_S\) for each positive-weight
+set \(S\) containing the vertex. The common keys of \(u,v\) have
+total weight \(4(1-\weight{uv})+(1-x_{uv})\), which exceeds
+\(5/2\) exactly when \(\{u,v\}\) is LP-positive. Place each vertex on a list for every subset of its keys with
+total weight greater than \(5/2\). Scanning the pivot's lists
+finds exactly the pivot and its unassigned LP-positive neighbors,
+since sharing a qualifying subset is equivalent to the common
+keys having weight greater than \(5/2\). Collect each vertex once
+and delete all its list entries using stored locations. An array
+with swap deletions supports uniform pivot selection and deletion
+in constant time per operation.
+
+Each vertex has at most \(k+J\) keys, so there are at most
+\(s2^{k+J}\) list entries. Every scanned entry is deleted in the
+same round. With hashing for the subset indices, \Pivot{} and
+hence \BandSeed{} take \(O_{k,\sigma}(s)\) expected time.
 \end{proof}
 
 \paragraph{Combining the three costs.}
-For any fixed shift, the first two terms of the decomposition are the
-same for every clustering that respects the \atom{} clusters and group
-boundaries. Thus an optimum respecting those restrictions minimizes the
-third term by optimizing each group separately.
+Let \(\OPT_b\) be the optimal cost for the \(k\) inputs restricted
+to \(\group{b}\). The next lemma combines all three the cost bound. 
 
 \begin{lemma}
 \label{lem:combine-bands}
-Fix the input \clusterings and size estimates before drawing the shift.
-Suppose that for each shift the \clustering in group \(\group{b}\) has
-expected cost at most \(\alpha\OPT_{\group{b}}+\xi_b\), where
-\(1\le\alpha\le2\) and \(\sum_b\xi_b\le\tol\summweight/8\).
-The combined \clustering has expected cost at most
-\((\alpha+\tol)\OPT\) on the given inputs.
+Suppose that for every shift, the expected cost in each group
+\(\group{b}\) is at most \(\alpha\OPT_b+\xi_b\), with
+\(\sum_b\xi_b\le\tol\summweight/8\). Then
+\[
+    \expt{\cost(\outcls)}\le(\alpha+\tol)\OPT.
+\]
 \end{lemma}
 
 \begin{proof}
-For a fixed shift \(j\), let \(F_j\) be the sum of the first two cost terms
-and let \(\OPT_j^{\mathrm{res}}\) be the optimum subject to the restrictions.
-Thus \(\OPT_j^{\mathrm{res}}=F_j+\sum_b\OPT_{\group{b}}\).
-Since \(F_j\ge0\) and \(\alpha\ge1\), the conditional expected output cost
-is at most
+Fix a shift \(j\). Let \(\OPT_j^{\mathrm{res}}\) be the minimum
+cost among \clusterings that output the \atom{} clusters and keep
+the groups separate. The first two cost terms are fixed for this
+shift, so
 \[
-    F_j+\alpha\sum_b\OPT_{\group{b}}+\tol\summweight/8
-    \le\alpha\OPT_j^{\mathrm{res}}+\tol\summweight/8.
+    \OPT_j^{\mathrm{res}}
+    = \sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}} c_e(\outcls)
+    + \sum_{b<b'}\sum_{\substack{u\in\group{b}\\v\in\group{b'}}}
+        \weightminor{uv}
+    + \sum_b\OPT_b.
 \]
-Starting from an optimum, impose the \atom{} clusters before drawing the
-shift and then split the remaining clusters along the group boundaries.
-By Lemmas~\ref{lem:atom-cluster-cost} and~\ref{lem:band-cuts}, this gives
+By the assumed group bounds,
+\[
+\begin{aligned}
+    \expt{\cost(\outcls)\mid j}
+    &\le \OPT_j^{\mathrm{res}}+(\alpha-1)\sum_b\OPT_b+\sum_b\xi_b\\
+    &\le \alpha\OPT_j^{\mathrm{res}}+\frac{\tol\summweight}{8},
+\end{aligned}
+\]
+where we used \(\sum_b\OPT_b\le\OPT_j^{\mathrm{res}}\) and
+\(\alpha\ge 1\).
+
+By Lemmas~\ref{lem:atom-cluster-cost} and~\ref{lem:band-cuts},
 \[
     \expt{\OPT_j^{\mathrm{res}}}
-    \le \OPT+(4k^2\theta+\tol/8)\summweight.
+    \le \OPT+\left(k^2\theta+\frac{\tol}{8}\right)\summweight.
 \]
-Taking the expectation over \(j\), the loss above \(\alpha\OPT\)
-is at most \([\alpha(4k^2\theta+\tol/8)+\tol/8]\summweight\).
-Since \(4k^2\theta=\tol/16\) and \(\alpha\le2\), the coefficient of
-\(\summweight\) is at most \(2(\tol/16+\tol/8)+\tol/8=\tol/2\).
-Using \(\summweight\le\OPT\) proves the claim.
+Averaging over \(j\) gives
+\[
+\begin{aligned}
+    \expt{\cost(\outcls)}
+    &\le \alpha\OPT+
+        \left[\alpha\left(k^2\theta+\frac{\tol}{8}\right)
+        +\frac{\tol}{8}\right]\summweight\\
+    &\le \alpha\OPT+\frac{13\tol}{32}\summweight
+    \le (\alpha+\tol)\OPT.
+\end{aligned}
+\]
+Here we used \(k^2\theta=\tol/64\), \(\alpha\le 2\), and
+\(\summweight\le\OPT\).
 \end{proof}
+We now complete the analysis of Algorithm~\ref{alg:offline} for
+a fixed number of inputs.
 
 \begin{proof}[Proof of Lemma~\ref{lem:offline-constant-inputs}]
-Let \(\alpha=601/500\) and \(\sigma=\tol c/(128K)\), as in
-Algorithm~\ref{alg:offline}. For every fixed shift, apply
-Lemma~\ref{band:linear-seed} to each group with size bound
-\(D=\min\{D_b,\card{\group{b}}\}\). Its expected cost is at most
-\(\alpha\OPT_{\group{b}}+\sigma\card{\group{b}}D_b\), since \(D\le D_b\).
-By Lemma~\ref{lem:band-cuts},
+Let \(\alpha=601/500\) and take \(\sigma=\tol c/(128K)\) as in
+Algorithm~\ref{alg:offline}. For a fixed shift \(j\), apply
+Lemma~\ref{band:linear-seed} to each group \(\group{b}\) with
+\(D=\min\{D_b,\card{\group{b}}\}\). Since \(D\le D_b\), we have
+\[
+    \expt{\cost_{\group{b}}(\cls{C}_b)\mid j}
+    \le \alpha\OPT_b+\sigma\card{\group{b}}D_b.
+\]
+By Lemma~\ref{lem:group-size-bounds}, the additive errors satisfy
 \[
     \sum_b \sigma\card{\group{b}}D_b
-      \le \frac{2\sigma K}{c}\summweight
-      = \frac{\tol}{64}\summweight
-      \le \frac{\tol}{8}\summweight.
+    \le \frac{2\sigma K}{c}\summweight
+    = \frac{\tol}{64}\summweight
+    \le \frac{\tol}{8}\summweight.
 \]
-Lemma~\ref{lem:combine-bands} therefore bounds the expected cost by
-\((601/500+\tol)\OPT\).
+Lemma~\ref{lem:combine-bands} therefore gives
+\(\expt{\cost(\outcls)}\le (601/500+\tol)\OPT\).
 
-For the running time, hashing the label tuples and input labels gives the
-\atom{} set counts and input-cluster sizes in \(O_k(n)\) expected time.
-By Lemma~\ref{lem:centers}, each input cluster contains at most one
-selected \atom{} set, which we store in its record. A vertex can then
-find its \atom{} cluster by testing at most \(k\) selected sets, each
-with \(k\) label comparisons. This takes \(O(k^2 n)\) time in total.
-Tabulating \(\lfloor\log_2 z\rfloor\) for \(1\le z\le n\) takes linear time,
-and forming the groups takes \(O_k(n)\) expected time. By
-Lemma~\ref{band:linear-seed}, the total expected time for the group calls is
-\(O_{k,\sigma}(\sum_b\card{\group{b}})\). The groups are disjoint, and
-\(\sigma\) depends only on \(k,\tol\), so the total expected time is
-\(O_{k,\tol}(n)\).
+\emph{Running time.}
+Hashing the label tuples and input labels gives the \atom{} sets,
+their sizes, and the input-cluster sizes in \(O_k(n)\) expected
+time. We obtain \(s_\ell\) from the sizes of the \(k\) input
+clusters containing \(\atomSet{\ell}\).
+By Lemma~\ref{lem:centers}, each input cluster contains at most
+one selected \atom{} set, which we store in its record. A vertex
+in an \atom{} cluster shares an input cluster with the selected
+set. Thus each vertex checks at most \(k\) candidates, using
+\(k\) label comparisons per candidate. This takes \(O(k^2n)\)
+time in total.
+
+Tabulating \(\lfloor\log_2 z\rfloor\) for \(1\le z\le n\) takes
+\(O(n)\) time, and forming the groups takes \(O_k(n)\) expected
+time. The groups are disjoint, so Lemma~\ref{band:linear-seed}
+gives \(O_{k,\sigma}(n)\) expected time for all group calls.
+Since \(\sigma\) depends only on \(k,\tol\), the total expected
+running time is \(O_{k,\tol}(n)\).
 \end{proof}
 
-Appendix~\ref{app:deterministic-seed} gives a deterministic version that
-enumerates the pairwise-independent samples from
-Lemma~\ref{lem:finite-lists} and all shifts.
-Appendix~\ref{app:near-linear} gives a near-linear implementation with
-singly exponential dependence on inverse accuracy.
+We now extend the guarantee to an arbitrary number of input
+\clusterings using sampling and boosting.
 
 \begin{proof}[Proof of Theorem~\ref{off:linear}]
-Set \(\gamma=601/500\), \(\tol=\varepsilon/8\), and let \(k\) be the least
-odd integer at least \(25/\tol^2\). By
-Lemma~\ref{lem:offline-constant-inputs}, the algorithm on any \(k\) inputs
-has expected approximation ratio \(\gamma+\tol\) and expected running time
-\(O_{k,\tol}(n)\).
+Set \(\gamma=601/500\) and \(\tol=\varepsilon/8\), and let \(k\)
+be the least odd integer at least \(25/\tol^2\). By
+Lemma~\ref{lem:offline-constant-inputs}, the solver on \(k\) inputs
+has approximation ratio \(\gamma+\tol\) in expectation and runs in
+\(O_{k,\tol}(n)\) expected time.
 
-Apply Lemma~\ref{lem:local.to.global} with transfer tolerance \(\tol\).
-It draws a sample \(\sampleSet\) of \(k\) input indices independently and
-uniformly with replacement, then runs the algorithm on those inputs.
-On the original inputs
-the expected ratio is at most \(\gamma+2\tol=\gamma+\varepsilon/4\).
-Sampling and solving take \(O_\varepsilon(n)\) expected time since \(k\)
+Draw a sample \(\sampleSet\) of \(k\) input indices independently
+and uniformly with replacement, and run the solver on the sampled
+inputs. Lemma~\ref{lem:local.to.global}, with transfer tolerance
+\(\tol\), bounds the expected approximation ratio on the original
+inputs by \(\gamma+2\tol=\gamma+\varepsilon/4\). Generating a
+candidate takes \(O_\varepsilon(n)\) expected time, since \(k\)
 and \(\tol\) depend only on \(\varepsilon\).
 
-Apply Lemma~\ref{lem:select-simple} with additive slack \(\varepsilon/4\).
-It selects among independent candidates using a separate evaluation sample,
-giving ratio \(\gamma+\varepsilon/2\) with probability at least \(2/3\)
-in \(O_\varepsilon(n)\) expected time. Finally,
-Lemma~\ref{lem:offline-confidence} gives ratio \(\gamma+\varepsilon\)
-with probability at least \(1-\zeta\) in
-\(O_\varepsilon(n\log(2/\zeta))\) expected time.
-Since \(\gamma<1.21\), this proves the theorem. Setting the internal
-\(\varepsilon\) to \(1/125\) gives the fixed ratio \(1.21\).
+Apply Lemma~\ref{lem:select-simple} with additive slack
+\(\varepsilon/4\). It uses a separate evaluation sample to choose
+among independently generated candidates, giving a
+\((\gamma+\varepsilon/2)\)-approximation with probability at
+least \(2/3\) in \(O_\varepsilon(n)\) expected time.
+Lemma~\ref{lem:offline-confidence} then gives a
+\((\gamma+\varepsilon)\)-approximation with probability at least
+\(1-\zeta\) in \(O_\varepsilon(n\log(2/\zeta))\) expected time.
+Since \(\gamma<1.21\), this gives the claimed approximation bound.
+Taking the internal \(\varepsilon=1/125\) gives
+\(\gamma+1/125=1.21\) in \(O(n\log(2/\zeta))\) expected time.
 \end{proof}

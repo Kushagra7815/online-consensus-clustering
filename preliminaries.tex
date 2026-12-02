@@ -23,7 +23,7 @@ Let $ \optcls  $ be an optimal solution and let $ \OPT = \cost(\optcls) $ be the
 A clustering $ \cls{C} $ of $ V $ is $ \alpha $-approximation to $ \OPT $ if $ \cost_{V}(\cls{C}) \leq \alpha \OPT $.
 
 The cost of a \clustering $ \cls{C} $ restricted to a subset $ V' \subseteq V $ is defined as $ \cost_{V'}(\cls{C}) = \dfrac{1}{m} \sum_{i=1}^{m} \dist{\cls{C}|_{V'}, \inpcls{i}|_{V'}} $.
-We denote by $ \OPT_{V'} = \cost_{V'}(\optcls) $ the cost of $ \optcls $ restricted to $ V' $.
+We denote by $ \OPT_{V'} $ the optimal cost of the consensus clustering problem on the input \clusterings restricted to $ V' $.
 % paragraph Consensus Clustering. (end)
 
 For a pair of vertices $ e=\{u,v\} $, its weight $ \weight{e}= \weight{uv} := \frac{1}{m}\card{\{i:\inpcls{i}\text{ separates }e\}} $ is the fraction of input \clusterings that separate its $ u $ and $ v $.
@@ -58,9 +58,8 @@ Let $ \nupdate $ be the number of update times.
 For each $ t\in \{ 1,2, \dots, \nupdate \} $, an \emph{active set} $ V_t \subseteq V $ is the set of vertices that have arrived by time $ t $ and have not subsequently been deleted.
 We denote by $ \OPT_t $ the optimal cost of the consensus clustering problem on the input \clusterings restricted to $ V_t $.
 A clustering $ \cls{C} $ of $ V_t $ is $ \alpha $-approximation to $ \OPT_t $ if $ \cost_{V_{t}}(\cls{C}) \leq \alpha \OPT_{t} $.
-An \emph{expected approximation ratio} $\alpha$ means $\expt{\cost_{t}(C_t)}\le\alpha\OPT_t$. \tienlong{Specify later what is the randomness in the expectation.}
-
-\tienlong{Talk later about competitive ratio}
+An \emph{expected approximation ratio} $\alpha$ means $\expt{\cost_{V_{t}}(\cls{C})}\le\alpha\OPT_t$.
+We write $ \cost_{t}(\cls{C}) $ instead of $ \cost_{V_{t}}(\cls{C}) $ for when $ V_t $ is clear from context.
 
 \tienlong{Label query and co-cluster query}
 % paragraph Fully Dynamic Setting (end)
@@ -79,7 +78,7 @@ That is $ \recourse{v} = \sum_{t' > t} \idc{\outcls{t'}(v) \neq \outcls{t'-1}(v)
 \paragraph{Oblivious vs Adaptive Adversary.}\label{par:oblivious_vs_adaptive_adversaty} % (fold)
 We distinguish between two types of adversaries: oblivious and adaptive.
 For each input instance, an \emph{oblivious adversary} fixes the entire sequence of updates (unknown to the algorithm) in advance.
-In contrast, an \emph{adaptive adversary} can choose the next update based on the algorithm's previous outputs \tienlong{and possibly its internal randomness}.
+In contrast, an \emph{adaptive adversary} can choose the next update based on the algorithm's previous outputs.
 We refer to the sequence of vertex updates (insertions and deletions) made by an oblivious or adaptive adversary as an oblivious or adaptive sequence of updates, respectively.
 % paragraph Oblivious vs Adaptive Adversaty (end)
 
