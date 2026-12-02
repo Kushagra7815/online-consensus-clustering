@@ -175,7 +175,7 @@ The following lemma bounds  error in the estimated cost difference between two \
             + \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)=0\\ \cls{F}(e)=1}} 2(\weight{e}-\estweight{e})
         } \nonumber \\
         &\le \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} 2\card{\estweight{e}-\weight{e}} \nonumber \\
-        &\le \sum_{e\in \binom{W}{2}} (2\card{\estweight{e} - \weight{e}} - \delta) + \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} \delta  \nonumber \\
+        &\le \sum_{e\in \binom{W}{2}} (2\card{\estweight{e} - \weight{e}} - \delta)_{+} + \sum_{\substack{e\in\binom{W}{2}\\ \cls{C}(e)\ne\cls{F}(e)}} \delta  \nonumber \\
         &\le R(V) + \delta \dist{\cls{C},\cls{F}}. \nonumber
     \end{align}
 \end{proof}
@@ -259,7 +259,7 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
 \begin{proof}
     Set $ \delta=\min\{\alpha/6,1/12\} $ and $ T=\lceil(3/\delta)\ln(6)\rceil $.
 
-    Consider the following algorithm $ \globalAlg_{2/3} $: sample an evaluation set $ \evaluationSet $ of $ \card{\evaluationSet}=\lceil 2\delta^{-2}\ln(4T^2/\zeta)\rceil $ input \clusterings uniformly with replacement.
+    The algorithm $ \globalAlg_{2/3} $ samples an evaluation set $ \evaluationSet $ of $ \card{\evaluationSet}=\lceil 2\delta^{-2}\ln(12T^2)\rceil $ input \clusterings uniformly with replacement.
     Run $ \globalAlg $ independently $ T=\lceil(3/\delta)\ln(6)\rceil $ times, with each run producing a \emph{candidate} \clustering $ \cls{C} $.
     For each candidate $ \cls{C} $, compute its estimated cost
     \begin{align}
@@ -270,6 +270,8 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
     \noindent\textbf{Approximation Ratio.} We show that $ \cost(\outcls)\leq(\approxFactor{1}+\alpha)\OPT $ with probability at least $ 2/3 $.
 
     For a candidate $ \cls{C} $ produced by one run, the assumption gives $ \expt{\cost(\cls{C})}\leq\approxFactor{1}\OPT $.
+    If $ \OPT=0 $, nonnegativity implies that every candidate, and hence the output, has cost zero almost surely.
+    Assume henceforth that $ \OPT>0 $.
     By Markov's inequality, $ \Pr\!\left[\cost(\cls{C})>(\approxFactor{1}+\delta)\OPT\right] \leq \frac{\approxFactor{1}}{\approxFactor{1}+\delta} = 1-\frac{\delta}{\approxFactor{1}+\delta} \leq 1-\frac{\delta}{3} $.
     By independence, the probability that all $ T $ candidates satisfy $ \cost(\cls{C}) > (\approxFactor{1} + \delta)\OPT $ is at most $ (1-\delta/3)^T\leq e^{-\delta T/3}\le 1/6 $.
 
@@ -279,8 +281,8 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
     \begin{align*}
         &\Pr\!\left(
             \card{(\estcost(\cls{C})-\estcost(\cls{F}))-(\cost(\cls{C})-\cost(\cls{F}))}>\delta D
-        \right) \leq 2\exp\!\left(-\frac{2R(\delta D)^2}{(2D)^2}\right)
-        = 2e^{-R\delta^2/2}
+        \right) \leq 2\exp\!\left(-\frac{2\card{\evaluationSet}(\delta D)^2}{(2D)^2}\right)
+        = 2e^{-\card{\evaluationSet}\delta^2/2}
         \leq \frac{1}{6T^2}.
     \end{align*}
     By a union bound over all $ O(T^2) $ pairs of candidates, with probability at most $ 1/6 $, there exists a pair of \clusterings $ \cls{C} $ and $ \cls{F} $ such that $ \card{(\estcost(\cls{C})-\estcost(\cls{F}))-(\cost(\cls{C})-\cost(\cls{F}))}>\delta D $.
@@ -293,9 +295,9 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
     On this event, for the output \clustering $ \outcls $, we have $ \cost(\outcls) \leq \delta \dist{\outcls,\cls{C}_\star} + \estcost(\outcls) - \estcost(\cls{C}_\star) + \cost(\cls{C}_\star) $.
     Using $ \estcost(\outcls) \leq \estcost(\cls{C}_{\star}) $ (since $ \outcls $ minimizes the estimated cost) and~\cref{fact:triangle.inequality.with.cost}, we obtain $ \cost(\outcls) \leq \frac{1+\delta}{1-\delta}\cost(\cls{C}_{\star}) $.
 
-    Using~\ref{enu:good.candidate}, we have $ \cost(\cls{C}_\star)\leq (1+\delta)/(1-\delta) (\approxFactor{1} + \delta) \OPT \leq \left(\approxFactor{1}+\delta\frac{2\approxFactor{1}+1+\delta}{1-\delta}\right) \OPT $.
+    Using~\ref{enu:good.candidate}, we have $ \cost(\outcls)\leq \frac{1+\delta}{1-\delta}(\approxFactor{1}+\delta)\OPT = \left(\approxFactor{1}+\delta\frac{2\approxFactor{1}+1+\delta}{1-\delta}\right)\OPT $.
 
-    As $ \approxFactor{1}\leq 2 $ and $ \delta\leq 1/12 $, we have $ \delta(2\approxFactor{1}+1+\delta)/(1-\delta)\leq 7\delta/3\leq \alpha $.
+    As $ \approxFactor{1}\leq 2 $ and $ \delta\leq 1/12 $, we have $ \delta(2\approxFactor{1}+1+\delta)/(1-\delta)\leq 6\delta\leq\alpha $, giving $ \cost(\outcls)\leq(\approxFactor{1}+\alpha)\OPT $.
 
     \noindent\textbf{Running Time.}
     Generating the candidates takes $ T\runtime{n}[\globalAlg] $ expected time, and estimating their costs requires $ T\card{\evaluationSet} $ distance computations, each taking $ O(n) $ expected time.
