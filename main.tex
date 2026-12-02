@@ -744,60 +744,43 @@ bound the number of selections. After recording the running time and the determi
 
 \subsubsection{Preparing and extending an initial clustering}
 
-In this subsection, we aim to show that a single copy can maintain a
-good clustering on its fixed sample while changing each vertex's label
-only a logarithmic number of times, for fixed sample size and accuracy.
-The approximation guarantee holds whenever the offline calls succeed,
-whereas the recourse bound holds on every execution.
+In this subsection, we aim to show that the rebuilding and extension
+procedures maintain a good clustering on one fixed sample with few
+label changes. We analyze a single copy that rebuilds as soon as its
+activity condition from \cref{sec:algorithms-online} fails, using
+$0<\tau\le1$ in place of $\delta$ in that condition.
 
-We first work with a single fixed sample of $k$ input clusterings.
-In this part of the analysis, suppress the copy index: write $d_e$
-for the sample separation fraction, $p_e=\min\{d_e,1-d_e\}$,
-$B_t=\sum_{e\in\binom{V_t}{2}}p_e$, and
-$D_t=\sum_{e\in\binom{V_t}{2}}d_e(1-d_e)$.
-All costs and optima in \cref{sig:prepare,sig:extend,sig:base} refer
-to this sample. A vertex's \emph{label tuple} is the ordered tuple of
-its labels in the $k$ sampled inputs. For a tuple $x$ and a vertex
-$w$, let $d_{xw}$ be the fraction of coordinates on which $x$ differs
-from the tuple of $w$.
+Fix a sample of $k$ input clusterings and suppress the copy index in
+$d_e,p_e,B_t,D_t$. Throughout this subsection, $f_t$ and $\OPT_t$
+also refer to this sampled instance. For a label tuple $x$ and a
+vertex $w$, let $d_{xw}$ be the fraction of coordinates on which
+$x$ differs from the tuple of $w$. Let $x(v)$ be the label tuple of
+$v$ in the fixed sample; for a cluster $C$, write
+$C_x=\{v\in C:x(v)=x\}$.
 
 \begin{lemma}
 \label{sig:base}
-Let $\alpha\ge1$ and $0<\tau\le1$. Suppose an offline algorithm supplies an $\alpha$-approximate
-clustering whenever it succeeds. Maintain the majority clustering while
-$D_t<1/4$. Thereafter, prepare and extend the most recent offline
-clustering, rebuilding when $D_t>(1+\tau/(18k))D_s$, where $s$ is
-the most recent rebuilding time. The extension algorithm
-has ratio $\alpha+\tau$ after every arrival on which all preceding
-offline calls have succeeded. Every vertex has recourse at most
-$O(k\tau^{-1}\log(n+2))$ on every execution. There is a bound
-$J=O(1+k\tau^{-1}\log(n+2))$ on the number of rebuilding intervals. Over $n$ arrivals the algorithm
-uses $O(k^2 n +k nJ)$ expected time beyond the offline calls, and
-reports at most $O(nJ)$ label changes. Worst-case label and
-same-cluster queries take $O(1)$ time with stored vertex identifiers.
+Suppose each successful offline call returns an $\alpha$-approximation,
+where $\alpha\ge1$. The single-copy procedure is
+$(\alpha+\tau)$-competitive whenever all offline calls so far succeed.
+On every execution, each vertex has recourse
+$O(k\tau^{-1}\log(n+2))$.
 \end{lemma}
 
-To prove \cref{sig:base}, we need to prove the following two lemmas.
-The first prepares an initial clustering without increasing its cost;
-the second bounds the cost of extending that clustering without
-changing any previously assigned labels.
-
-The preparation procedure first collects all vertices with the same
-label tuple in one cluster. It then splits off tuple classes whose
-average distance to the rest of their cluster is too large. The
-following lemma proves that these operations do not increase cost and
-can be performed in linear time for fixed $k$.
-
+To prove \cref{sig:base}, we need the following two lemmas, which
+justify the preparation and extension procedures of
+\cref{sec:algorithms-online}.
 
 \begin{lemma}
 \label{sig:prepare}
-Given an initial clustering on $s$ vertices and a sample of $k$ input clusterings, we can obtain
-in $O(ks)$ expected time a clustering of no greater cost with two
-properties. All vertices with the same label tuple lie in a single
-cluster. For a cluster $C$ and a tuple $x$, let $C_x$ consist of the
-vertices of $C$ with tuple $x$. If $C$ contains more than one label
-tuple, the average distance from each tuple $x$ in $C$ to the
-vertices in $C\setminus C_x$ is at most $7/8$.
+Any clustering on $s$ vertices can be prepared in $O(ks)$ expected
+time without increasing its cost so that each label tuple occurs
+in a single cluster and, for every cluster $C$ and tuple $x$ with
+$\varnothing\ne C_x\subsetneq C$,
+\[
+ \frac{1}{|C\setminus C_x|}
+ \sum_{w\in C\setminus C_x}d_{xw}\le\frac78.
+\]
 \end{lemma}
 \begin{proof}
 Process the distinct label tuples $x$ one at a time. Move all vertices with tuple $x$
@@ -851,21 +834,12 @@ scanned are consequently linear in the initial cluster size. No
 split separates vertices with the same label tuple.
 \end{proof}
 
-The extension assigns one cluster label to the later vertices with each
-label tuple. If its
-vertices do not form a strict majority in an initial cluster, the
-sum of its incident pairwise lower bounds controls the cost of assigning
-later vertices of this label tuple to a separate cluster.
-
 \begin{lemma}
 \label{sig:extend}
-Suppose the initial clustering at time $s$ satisfies \cref{sig:prepare}.
-If a label tuple occurs on a strict majority of the vertices of an initial cluster, assign all
-later vertices with that label tuple to that cluster. For every other label tuple,
-assign a new cluster label to all later vertices
-with that tuple. The extension
-preserves all assigned labels and adds cost at most
-$9k(B_t-B_s)$ through time $t$, with $B_s$ and $B_t$ both computed on the same sample.
+If the initial clustering at time $s$ satisfies \cref{sig:prepare},
+the strict-majority extension rule of \cref{sec:algorithms-online} preserves
+all assigned labels and adds cost at most $9k(B_t-B_s)$ through
+any later time $t$ before the next rebuild.
 \end{lemma}
 \begin{proof}
 Fix an arriving vertex with label tuple $x$. It stays separate from every
@@ -895,43 +869,60 @@ in either case. Sum over the additional pairs.
 Now we are ready to complete the proof of \cref{sig:base}.
 
 \begin{proof}[Proof of \cref{sig:base}]
-Recall that $D_t=\sum_{\{u,v\}\subset V_t}d_{uv}(1-d_{uv})$.
-For each pair, $p_{uv}/2\le d_{uv}(1-d_{uv})\le p_{uv}$, so
-$B_t/2\le D_t\le B_t$.
-The same inequalities hold for increments over nested vertex sets.
-Let $P_1,\ldots,P_k$ denote the sampled input clusterings. The identity
+Let $C_t$ be the maintained clustering. The pairwise inequalities
+$p_e/2\le d_e(1-d_e)\le p_e$ imply $B_t/2\le D_t\le B_t$ and,
+for $s\le t$,
+\[
+ B_t-B_s\le2(D_t-D_s).
+\]
+While $D_t<1/4$, the exact majority clustering is optimal by
+\cref{sec:preliminaries}, and its earlier labels persist.
+
+Otherwise, let $s$ be the last rebuilding time. Assuming the offline
+calls so far succeeded, preparation gives
+$f_s(C_s)\le\alpha\OPT_s$ by \cref{sig:prepare}. Until the next
+rebuild, the activity condition and \cref{sig:extend} give
+\[
+ \begin{aligned}
+ f_t(C_t)
+ &\le\alpha\OPT_s+9k(B_t-B_s)\\
+ &\le\alpha\OPT_s+18k(D_t-D_s)\\
+ &\le\alpha\OPT_s+\tau D_s
+ \le(\alpha+\tau)\OPT_t.
+ \end{aligned}
+\]
+The last inequality uses $D_s\le B_s\le\OPT_s\le\OPT_t$.
+The same approximation bound holds at a rebuild.
+
+After the first rebuild with $D_s\ge1/4$, successive rebuilding
+values grow by a factor greater than $1+\tau/(18k)$ and never
+exceed $n(n-1)/8$. Thus the number of rebuilding intervals is at
+most $J=O(1+k\tau^{-1}\log(n+2))$. Each rebuild changes a vertex's
+label at most once, and extensions preserve earlier labels.
+This proves the recourse bound on every execution, independently
+of whether the offline calls succeed.
+
+We also record the implementation bounds used later. Denote the
+sampled inputs by $P_1,\ldots,P_k$. The identity
 \[
  D_t=k^{-2}\sum_{i<j}d(P_i|_{V_t},P_j|_{V_t})
 \]
-follows pair by pair. Maintain the $k(k-1)/2$ distances using the cluster-intersection
-counts of \cref{sec:preliminaries}. This takes $O(k^2)$
-expected time per insertion. The cost of input clustering $P_i$ is $k^{-1}\sum_j d(P_i,P_j)$.
+follows pair by pair. Maintaining these distances with the
+cluster-intersection counts of \cref{sec:preliminaries} takes
+$O(k^2)$ expected amortized time per arrival. In the majority regime,
+use a minimum-cost sampled input, whose cost is
+$k^{-1}\sum_j d(P_i|_{V_t},P_j|_{V_t})$, and label each cluster by
+its smallest arrival index. This realizes the exact majority
+clustering by \cref{sec:preliminaries}.
 
-While $D_t<1/4$, we have $B_t<1/2$. The clustering consistent with all majority decisions is optimal
-and is attained by a lowest-cost input by \cref{sec:preliminaries}.
-Label each cluster by its smallest arrival index. The label persists
-because the majority decisions on old pairs are fixed.
-
-At the first time $s$ with $D_s\ge1/4$, call the offline algorithm and
-prepare its output using \cref{sig:prepare}. Use
-\cref{sig:extend} while
-$D_t\le(1+\tau/(18k))D_s$. Start a new initial clustering at the first time
-exceeding the threshold, before publishing that time's answer. Before the next
-rebuild, additional cost is bounded by
-\[
- 9k(B_t-B_s)\le18k(D_t-D_s)\le\tau D_s\le\tau\operatorname{OPT}_t.
-\]
-The cost of a successful initial clustering is at most $\alpha\operatorname{OPT}_s$.
-The positive values of $D_t$ at rebuilding times grow geometrically from at least $1/4$ to
-at most $n(n-1)/8$, proving the bounds on rebuilds and recourse. Use a
-distinct set of cluster identifiers after each rebuild, and issue one report per old vertex at each
-reset. All other arrivals issue only their own label. For values of $D_t$
-below $1/4$, maintain minimum arrival indices per input cluster and the
-identifier of a current minimum-cost input. Dictionary access to a
-new full label tuple takes $O(k)$ expected time using successive prefix
-identifiers. Preparing each initial clustering takes $O(ks)$ expected time. An explicit
-label array supports constant-time queries.
+Tuple lookup takes $O(k)$ expected time per arrival, and preparing
+a clustering on $s$ vertices takes $O(ks)$ expected time. Over $n$
+arrivals, the work beyond the offline calls is therefore
+$O(k^2n+knJ)$ in expectation, with at most $O(nJ)$ reported label
+changes. Storing the published labels in a vertex array supports
+label and same-cluster queries in worst-case $O(1)$ time.
 \end{proof}
+
 
 \subsubsection{Synchronized rebuilds and good candidate histories}
 
