@@ -623,8 +623,9 @@ clustering $P_i$. The \emph{label tuple} of $v$ in copy $j$ is
                   \lambda_{I_{j,k}}(v)\bigr).
 \]
 
-If $D_j(s)\ge1/4$, apply the offline construction in the proof of
-\cref{off:linear} to copy $j$'s sample restricted to $V_s$, with
+If $D_j(s)\ge1/4$, apply the offline algorithm of \cref{sec:offline},
+with the confidence amplification in the proof of \cref{off:linear},
+to copy $j$'s sample restricted to $V_s$, with
 accuracy $\delta$ and failure probability $1/(4000J_0)$. Each call
 uses independent internal randomness and, on success, returns a
 $(\gamma+\delta)$-approximation for the sampled objective.
@@ -645,8 +646,9 @@ and set $C_s^j=\mathcal C_{j,s}$.
 If $D_j(s)<1/4$, instead initialize the copy with the clustering
 consistent with all sampled majority decisions: two vertices
 $u,v$ are co-clustered exactly when $d_{j,\{u,v\}}<1/2$.
-This clustering exists and is optimal while $D_j(s)<1/4$, by
-\cref{sec:preliminaries}. Label each cluster by the smallest arrival
+This clustering exists and is optimal while $D_j(s)<1/4$, by the
+majority argument in the proof of \cref{sig:base}.
+Label each cluster by the smallest arrival
 index of one of its vertices. After rebuilding all copies, retain
 the values $D_j(s)$ as their new disagreement baselines and mark
 all copies active. The copy samples, history scores, and selection
@@ -742,39 +744,66 @@ number of rebuilds, prove that eligible copies have low cost, and
 bound the number of selections. After recording the running time and the deterministic variant, we combine the guarantees in the proof of \cref{on:loglog}.
 
 \subsubsection{Preparing and extending an initial clustering}
+\label{sec:analysis-one-copy}
 
 In this subsection, we aim to show that the rebuilding and extension
 procedures maintain a good clustering on one fixed sample with few
-label changes. We analyze a single copy that rebuilds as soon as its
-activity condition from \cref{sec:algorithms-online} fails, using
-$0<\tau\le1$ in place of $\delta$ in that condition.
+label changes.
 
 Fix a sample of $k$ input clusterings and suppress the copy index in
 $d_e,p_e,B_t,D_t$. Throughout this subsection, $f_t$ and $\OPT_t$
-also refer to this sampled instance. For a label tuple $x$ and a
-vertex $w$, let $d_{xw}$ be the fraction of coordinates on which
-$x$ differs from the tuple of $w$. Let $x(v)$ be the label tuple of
-$v$ in the fixed sample; for a cluster $C$, write
-$C_x=\{v\in C:x(v)=x\}$.
+refer to the average cost and the optimum on this sampled instance.
+Recall that $D_t$ is its disagreement value and $B_t$ is the sum of
+its minimum pairwise costs, as defined in \cref{sec:algorithms-online}.
+
+At a rebuilding time $s$, an \emph{offline call} computes a clustering
+of all vertices in $V_s$ using the fixed sampled inputs restricted
+to $V_s$. We use the offline algorithm of \cref{sec:offline}: its
+base construction appears in \cref{sec:size-bands}, and the proof
+of \cref{off:linear} supplies the sampling and confidence
+amplification. For an approximation bound $\alpha\ge1$,
+a call is \emph{successful} if its output has sampled cost at most
+$\alpha\OPT_s$. The algorithm of \cref{sec:algorithms-online}
+uses $\alpha=\gamma+\delta$ and fresh randomness for each call.
+
+For a fixed $0<\tau<1$, the \emph{single-copy procedure} maintains
+only this sample's candidate using the rebuilding and extension
+rules of \cref{sec:algorithms-online}. It starts with the empty
+clustering and maintains the exact sampled majority clustering
+while $D_t<1/4$. At the first arrival with $D_t\ge1/4$, it makes
+an offline call and prepares its output. After a rebuild at time
+$s$, it extends the prepared clustering while
+$D_t\le(1+\tau/(18k))D_s$ and rebuilds as soon as this inequality
+fails, before publishing that arrival's output. Thus its rebuilding
+times depend only on this copy; synchronized rebuilds across all
+copies are analyzed in \cref{sec:analysis-selection}.
+Let $C_t$ denote the clustering maintained by this procedure.
 
 \begin{lemma}
 \label{sig:base}
-Suppose each successful offline call returns an $\alpha$-approximation,
-where $\alpha\ge1$. The single-copy procedure is
-$(\alpha+\tau)$-competitive whenever all offline calls so far succeed for some parameter $0< \tau < 1$.
-On every execution, each vertex has recourse
-$O(k\tau^{-1}\log(n+2))$.
+Fix $0<\tau<1$ and $\alpha\ge1$. At every arrival $t$ for which
+all offline calls so far succeed, the single-copy procedure satisfies
+\[
+ f_t(C_t)\le(\alpha+\tau)\OPT_t.
+\]
+Regardless of whether the calls succeed, each vertex changes its
+label at most $O(k\tau^{-1}\log(n+2))$ times over at most $n$ arrivals.
 \end{lemma}
 
 To prove \cref{sig:base}, we need the following two lemmas, which
 justify the preparation and extension procedures of
 \cref{sec:algorithms-online}.
+Recall that a vertex's \emph{label tuple} lists its cluster labels
+in the $k$ sampled inputs. Write $x(v)$ for the tuple of $v$ and
+$C_x=\{v\in C:x(v)=x\}$ for its occurrences in a cluster $C$.
+For a tuple $x$ and a vertex $w$, let $d_{xw}$ be the fraction of
+coordinates on which $x$ differs from $x(w)$.
 
 \begin{lemma}
 \label{sig:prepare}
-Any clustering on $s$ vertices can be prepared in $O(ks)$ expected
-time without increasing its cost so that each label tuple occurs
-in a single cluster and, for every cluster $C$ and tuple $x$ with
+Any clustering of $V_s$ can be transformed in $O(ks)$ expected time,
+without increasing its sampled cost, so that each label tuple occurs
+in only one cluster and, for every cluster $C$ and tuple $x$ with
 $\varnothing\ne C_x\subsetneq C$,
 \[
  \frac{1}{|C\setminus C_x|}
@@ -835,10 +864,13 @@ split separates vertices with the same label tuple.
 
 \begin{lemma}
 \label{sig:extend}
-If the initial clustering at time $s$ satisfies \cref{sig:prepare},
-the strict-majority extension rule of \cref{sec:algorithms-online} preserves
-all assigned labels and adds cost at most $9k(B_t-B_s)$ through
-any later time $t$ before the next rebuild.
+Let $C_s$ satisfy the preparation conditions of \cref{sig:prepare}.
+The strict-majority extension rule of \cref{sec:algorithms-online}
+preserves all previously assigned labels and, until the next rebuild,
+satisfies
+\[
+ f_t(C_t)-f_s(C_s)\le9k(B_t-B_s).
+\]
 \end{lemma}
 \begin{proof}
 Fix an arriving vertex with label tuple $x$. It stays separate from every
@@ -868,14 +900,22 @@ in either case. Sum over the additional pairs.
 Now we are ready to complete the proof of \cref{sig:base}.
 
 \begin{proof}[Proof of \cref{sig:base}]
-Let $C_t$ be the maintained clustering. The pairwise inequalities
+The pairwise inequalities
 $p_e/2\le d_e(1-d_e)\le p_e$ imply $B_t/2\le D_t\le B_t$ and,
 for $s\le t$,
 \[
  B_t-B_s\le2(D_t-D_s).
 \]
-While $D_t<1/4$, the exact majority clustering is optimal by
-\cref{sec:preliminaries}, and its earlier labels persist.
+We first justify the exact majority clustering used when $D_t<1/4$.
+More generally, whenever $B_t<1/2$, no pair is tied. A uniformly
+chosen input disagrees with the pairwise majority on an expected
+$B_t<1$ pairs. Since this number of disagreements is an integer,
+some input agrees with every majority decision. It attains the
+pairwise lower bound $B_t$ and is therefore optimal. All minimum-cost
+inputs realize this same clustering. On insertions, old pairs keep
+their majority decisions, so labeling each cluster by its smallest
+arrival index preserves earlier labels. This argument applies here
+because $B_t\le2D_t<1/2$.
 
 Otherwise, let $s$ be the last rebuilding time. Assuming the offline
 calls so far succeeded, preparation gives
@@ -907,12 +947,12 @@ sampled inputs by $P_1,\ldots,P_k$. The identity
  D_t=k^{-2}\sum_{i<j}d(P_i|_{V_t},P_j|_{V_t})
 \]
 follows pair by pair. Maintaining these distances with the
-cluster-intersection counts of \cref{sec:preliminaries} takes
+cluster-intersection counts of \cref{lem:maintain-clustering-distance} takes
 $O(k^2)$ expected amortized time per arrival. In the majority regime,
 use a minimum-cost sampled input, whose cost is
 $k^{-1}\sum_j d(P_i|_{V_t},P_j|_{V_t})$, and label each cluster by
-its smallest arrival index. This realizes the exact majority
-clustering by \cref{sec:preliminaries}.
+its smallest arrival index. The majority argument above shows that
+this realizes the exact majority clustering.
 
 Tuple lookup takes $O(k)$ expected time per arrival, and preparing
 a clustering on $s$ vertices takes $O(ks)$ expected time. Over $n$
@@ -924,6 +964,7 @@ label and same-cluster queries in worst-case $O(1)$ time.
 
 
 \subsubsection{Synchronized rebuilds and good candidate histories}
+\label{sec:analysis-selection}
 
 In this subsection, we aim to show that the sampled copies can be
 combined into a competitive online solution while changing each
@@ -936,21 +977,38 @@ Throughout this subsection, $f_t$ and $\OPT_t$ refer to the original
 input instance. Fix an oblivious sequence of at most $n$ arrivals and
 use the parameters, eligible sets $\mathcal I_t$, and selection cap $A$
 defined in \cref{sec:algorithms-online}. In particular,
-$0<\delta\le1/100$, and $h=\log(n+2)$. We allow any
+$0<\delta\le1/100$ and $h=\log(n+2)$; $T$ is the number of
+copies, each with $k$ sampled inputs. The $L$ evaluation collections
+each contain $g$ inputs, and $r=L/4$ estimates contribute to $G_t$.
+The quantity $J_0$ defined there bounds the number of rebuilding
+intervals, as we prove below. We allow any
 $\gamma\in[1,1.42]$ as the base approximation factor: a successful
 offline call has sample approximation ratio $\gamma+\delta$, and each
 call has conditional failure probability at most $1/(4000J_0)$.
 The clustering published after arrival $t$ is denoted by $C_t$.
 
+Recall that $A$ limits the total number of candidate selections.
+If a new selection would exceed $A$, the \emph{fallback} preserves
+all earlier published labels permanently and assigns the current
+vertex and every later vertex its own fresh singleton label.
+The algorithm then stops maintaining and selecting candidates.
+For the auxiliary lemmas below, also consider the \emph{uncapped
+process}, which follows the same algorithm without the selection
+budget or fallback. Candidate histories and eligible sets in those
+lemmas refer to this process. With the same random choices, it
+agrees with the implemented algorithm until the budget would be
+exceeded.
+
 \begin{lemma}
 \label{lem:online-selection-guarantee}
-With probability at least $1-5\zeta/8$, the algorithm never activates
-the fallback and simultaneously satisfies
+With probability at least $1-5\zeta/8$, the algorithm of
+\cref{sec:algorithms-online} never activates the fallback and satisfies
 \[
  f_t(C_t)\le(\gamma+25\delta)\OPT_t
+ \qquad\text{for every arrival }t.
 \]
-after every arrival $t$. On every execution, each vertex changes its
-published label at most $A$ times, where
+On every execution, each vertex changes its published label at most
+$A$ times, where
 \[
  A=O\bigl(k\delta^{-1}h+
           \delta^{-1}\log(rgn^2)+\log(2/\zeta)\bigr).
@@ -964,10 +1022,10 @@ is needed for a fixed copy.
 
 \begin{lemma}
 \label{lem:online-rebuilds}
-On every execution, the algorithm has at most $J_0$ rebuilding
-intervals, where $J_0=O(k\delta^{-1}h)$.
-Conditional on the copy samples, the probability that any offline
-call of a fixed copy fails is at most $1/4000$.
+The uncapped process has at most $J_0=O(k\delta^{-1}h)$ rebuilding
+intervals on every execution. Conditional on the copy samples, all
+offline calls of any fixed copy succeed with probability at least
+$1-1/4000$.
 \end{lemma}
 \begin{proof}
 At each rebuild, charge the event to $q$ copies that have violated
@@ -997,8 +1055,10 @@ and the ranges $[(1+\delta)^i/8,(1+\delta)^{i+1}/8)$ for $i\ge0$.
 There are at most $b$ occupied ranges, with $b$ as defined in
 \cref{sec:algorithms-online}.
 For each occupied range, call its last time $t$ an \emph{endpoint}.
-Fix an optimal clustering $F_t$ of $V_t$, put $o=\OPT_t$, and
-write $F'_v=F_t|_{V_v}$ for every $v\le t$. The endpoints and their optimal clusterings are fixed by the oblivious
+For each endpoint $t$, fix an optimal clustering $F_t$ of $V_t$,
+put $o=\OPT_t$, and write $F'_v=F_t|_{V_v}$ for $v\le t$.
+The restriction $F'_v$ always refers to the endpoint currently under
+consideration. The endpoints and their optimal clusterings are fixed by the oblivious
 stream; the algorithm does not need to know them.
 
 The first selection lemma identifies many copies whose
@@ -1006,15 +1066,15 @@ costs are close to the costs of these restrictions at all earlier times. This is
 stronger than finding a good copy at
 the current time, since the selection rule uses the maxima $H_j$.
 
-\begin{lemma}\label{lem:online-training}
-Let $\gamma\in[1,1.42]$ and suppose a successful initial clustering has approximation
-ratio on the sample $\gamma+\delta$. With $k\ge52\delta^{-2}$ and
-$T=\lceil C\log(16b/\zeta)\rceil$ independent copies, each using $k$
-independently sampled input clusterings, for a sufficiently large
-absolute constant $C$, the following holds with
-probability at least $1-\zeta/4$. At each endpoint $t$, at least
-$3T/160$ copies satisfy
-$f_v(C^j_v)-f_v(F'_v)\le(\gamma-1+8\delta)o$ at every $v\le t$ at which copy $j$ is active.
+\begin{lemma}
+\label{lem:online-training}
+With probability at least $1-\zeta/4$, simultaneously at every
+endpoint $t$, at least $3T/160$ copies satisfy
+\[
+ f_v(C_v^j)-f_v(F'_v)
+ \le(\gamma-1+8\delta)\OPT_t
+\]
+at every time $v\le t$ at which copy $j$ is active.
 \end{lemma}
 \begin{proof}
 A copy whose offline calls all succeed has
@@ -1022,14 +1082,15 @@ approximation ratio at most $a=\gamma+2\delta$ on its sample at every
 active time, by the cost argument in \cref{sig:base} with
 $\tau=\delta$. An earlier synchronized rebuild only restarts this
 guarantee sooner. Recall that $f_v^j$ is the cost on copy $j$'s sample.
-The triangle inequality for clusterings gives
+The cost-distance inequality in \cref{fact:triangle.inequality.with.cost} gives
 $d(C^j_v,F'_v)\le(a+1)f^j_v(F'_v)$. Therefore
 \cref{lem:sample-difference} bounds the true cost excess at
 every such time $v\le t$ by
 $[a-1+\delta(a+1)]f^j_t(F_t)+R_j(V_t)$, where $R_j$ is the
 error term from \cref{lem:sample-difference} for copy $j$. For $o>0$, Feige's inequality~\cite{Feige}
 gives $f^j_t(F_t)\le(1+1/k)o$ with probability at least $1/13$.
-Markov's inequality gives $R_j(V_t)\le\delta o$ except with
+By \cref{lem:expected.R.V.is.bounded}, Markov's inequality gives
+$R_j(V_t)\le\delta o$ except with
 probability $1/52$. Their intersection has probability at least
 $3/52$ and implies the desired cost bound. When $o=0$ the terms
 are zero almost surely.
@@ -1045,24 +1106,25 @@ $(e/25)^{T/160}\le\zeta/8$. Discard these copies from those satisfying these eve
 \end{proof}
 
 We estimate the copies' costs using further independently sampled input
-clusterings. The estimate $G_t$
-averages the lowest quarter of the estimated costs to control the cost of restrictions
+clusterings. Recall that $G_t$ averages the $r=L/4$ smallest collection
+estimates to control the estimated cost of restrictions
 of $F_t$. The next lemma also controls differences between the estimates,
 which are what the selection proof needs.
 
-\begin{lemma}\label{lem:online-eval}
-For the $L$ evaluation collections of size $g$ and the estimator $G_t$
-defined in \cref{sec:algorithms-online}, with
-probability at least $1-\zeta/4$, at each endpoint $t$ the estimate
-satisfies $G_t(F_t)\le2o$ and for all $v\le t$ and clusterings
-$C,A$ of $V_v$,
+\begin{lemma}
+\label{lem:online-eval}
+With probability at least $1-\zeta/4$, simultaneously for every
+endpoint $t$, we have $G_t(F_t)\le2\OPT_t$ and
 \[
- |G_v(C)-G_v(A)-f_v(C)+f_v(A)|\le 2\delta d(C,A)+\delta o .
+ \bigl|G_v(C)-G_v(C')-f_v(C)+f_v(C')\bigr|
+ \le 2\delta d(C,C')+\delta\OPT_t
 \]
+for all $v\le t$ and all clusterings $C,C'$ of $V_v$.
 \end{lemma}
 \begin{proof}
-At an endpoint with $o>0$, Markov's inequality applied to the
-remainder in \cref{lem:sample-difference} gives probability at
+At an endpoint with $o>0$, Markov's inequality and
+\cref{lem:expected.R.V.is.bounded}, applied to the remainder in
+\cref{lem:sample-difference}, give probability at
 most $1/(g\delta^2)\le\delta/128$ of exceeding $\delta o$. If $o=0$,
 the error term is zero almost surely. Chernoff and a union bound give at most
 $\delta L/8$ such collections per endpoint except with probability
@@ -1072,22 +1134,29 @@ at each endpoint except with probability $\zeta/8$ in total.
 
 Among any $r$ of these collections, at most a $\delta/2$ fraction have
 an error term exceeding $\delta o$. For the other collections \cref{lem:sample-difference}
-bounds the cost-difference error by $\delta d(C,A)+\delta o$
+bounds the cost-difference error by $\delta d(C,C')+\delta o$
 at every $v\le t$. A collection whose error term exceeds $\delta o$ has error at most
-$2d(C,A)$, by the pairwise cost formula. The claimed bound follows
+$2d(C,C')$, by the pairwise cost formula. The claimed bound follows
 for the average on any $r$ collections and thus for the difference of
 the two minimum averages.
 \end{proof}
 
-The estimate $G_t$ of a restriction of $F_t$ is nondecreasing as vertices arrive, since
-each estimated cost grows. The following argument uses this fact
-to bound the cost of every copy in $\mathcal I_t$.
+Recall that a copy is eligible when it is active and its history
+score is at most the selection threshold. The eligible indices form
+$\mathcal I_u=\{j:j\text{ is active and }H_j(u)\le\beta_u\}$.
+For a fixed endpoint $t$, the estimates $G_v(F'_v)$ are nondecreasing
+in $v\le t$, since every collection cost grows. We use this fact to
+bound the cost of each eligible candidate.
 
-\begin{lemma}\label{lem:online-eligible}
-At every time $u$, the eligible set satisfies $|\mathcal I_u|\ge T/200$
-on every execution. On the events of
-\cref{lem:online-training,lem:online-eval}, every copy indexed by
-$\mathcal I_u$ has true cost at most $(\gamma+25\delta)\OPT_u$.
+\begin{lemma}
+\label{lem:online-eligible}
+On every execution of the uncapped process,
+$|\mathcal I_u|\ge T/200$ after every arrival $u$.
+If the events of \cref{lem:online-training,lem:online-eval} hold, then
+\[
+ f_u(C_u^j)\le(\gamma+25\delta)\OPT_u
+ \qquad\text{for every }u\text{ and every }j\in\mathcal I_u.
+\]
 \end{lemma}
 \begin{proof}
 Since $\beta_u\ge M_u$, at least $\lceil T/80\rceil$ history
@@ -1132,18 +1201,21 @@ $M_t$, the sets $\mathcal I_t$ can only shrink: activity is lost until the
 next rebuild, and history scores never decrease. Selecting an index that
 remains in the set until the end of the interval avoids any further
 relabeling within that interval.
+Let $N_{\mathrm{sel}}$ be the total number of candidate selections
+made by the uncapped process over the arrival sequence.
 
 \begin{lemma}
 \label{lem:online-recourse}
-Without the selection limit, the probability that the algorithm makes
-more than $A$ selections is at most $\zeta/8$. The limit specified in
-\cref{sec:algorithms-online} satisfies
+The selection budget satisfies
 \[
  A=O\bigl(k\delta^{-1}h+
-          \delta^{-1}\log(rgn^2)+\log(2/\zeta)\bigr).
+          \delta^{-1}\log(rgn^2)+\log(2/\zeta)\bigr),
+ \qquad
+ \Pr[N_{\mathrm{sel}}>A]\le\zeta/8.
 \]
-With this limit, every vertex changes its published label at most $A$
-times on every execution.
+Consequently, the implemented algorithm activates the fallback with
+probability at most $\zeta/8$, and every vertex changes its published
+label at most $A$ times on every execution.
 \end{lemma}
 \begin{proof}
 Divide the arrival sequence at every rebuild and every change in
@@ -1174,8 +1246,7 @@ For $\vartheta=-\tfrac12\log(1-p_0)$,
  =\frac{p_0e^\vartheta}{1-(1-p_0)e^\vartheta}<3.
 \]
 Iterating this conditional bound over at most $K_0$ intervals and
-applying Markov's inequality, the total number $N_{\rm sel}$ of
-selections in the uncapped process satisfies
+applying Markov's inequality gives
 \[
  \Pr[N_{\rm sel}>A]
  \le 3^{K_0}e^{-\vartheta A}\le\zeta/8.
@@ -1217,6 +1288,7 @@ preserves all previously published labels.
 \end{proof}
 
 \subsubsection{Implementation and running time}
+\label{sec:analysis-time}
 
 In this subsection, we aim to show that the randomized online algorithm
 can maintain its candidates, evaluate their costs, and report changes
@@ -1227,29 +1299,33 @@ this analysis also establishes the insertion-time bound reported in
 the introduction. Recall that $n$ bounds the number of arrivals and
 $\zeta$ is the failure parameter. Set $h=\log(n+2)$ and
 $\ell=\log((h+2)/\zeta)$.
+Recall that a label query returns a vertex's published cluster label,
+and a same-cluster query asks whether two vertices have the same label.
 
 \begin{lemma}
 \label{lem:online-time}
-With the parameters of \cref{sec:algorithms-online}, the randomized
-algorithm has expected amortized insertion time
-$O_\varepsilon(h\ell^2)$, including all published label changes.
-Stored output labels support label and same-cluster queries in
+With the parameters of \cref{sec:algorithms-online}, the algorithm has
+expected amortized insertion time $O_\varepsilon(h\ell^2)$, including
+all reported label changes. Label and same-cluster queries take
 worst-case $O(1)$ time.
 \end{lemma}
 
 To prove \cref{lem:online-time}, we need to prove the following
-lemmas. We use the parameter choices from
-\cref{sec:algorithms-online}. Let $Q$ be a bound on the
+lemmas. Recall from \cref{sec:algorithms-online} that the algorithm
+maintains $T$ copies with $k$ sampled inputs each and uses $L$
+evaluation collections of $g$ inputs each. The number of rebuilding
+intervals is at most $J_0$, and $A$ caps the number of candidate
+selections. Let $Q$ be a bound on the
 expected running time per vertex of an offline call: a call on $s$
 vertices takes expected time at most $sQ$. With accuracy $\delta$
-and failure probability $1/(4000J_0)$, the construction in the proof
-of \cref{off:linear} gives $Q=O_\delta(\log(2J_0))$.
+and failure probability $1/(4000J_0)$, the offline construction of
+\cref{sec:offline}, with the confidence amplification in the proof
+of \cref{off:linear}, gives $Q=O_\delta(\log(2J_0))$.
 
 \begin{lemma}
 \label{lem:online-maintenance-time}
-Excluding the work of rebuilding candidates and publishing output
-labels, the algorithm can process an arrival in expected amortized
-time $O(T(k^2+Lg))$.
+Apart from rebuilding candidates and publishing output labels, the
+algorithm uses $O(T(k^2+Lg))$ expected amortized time per arrival.
 \end{lemma}
 \begin{proof}
 For each copy $j$, maintain $D_j(t)$ through the $k(k-1)/2$
@@ -1257,7 +1333,7 @@ clustering distances in the proof of \cref{sig:base}. Updating these
 distances takes $O(k^2)$ expected amortized time per arrival,
 including when the copy is inactive. For an active copy, tuple
 lookup and extension take $O(k)$ expected time. The
-cluster-intersection counters from \cref{sec:preliminaries} update
+cluster-intersection counters of \cref{lem:maintain-clustering-distance} update
 the candidate's distances to all $Lg$ evaluation inputs in
 $O(Lg)$ expected amortized time.
 
@@ -1273,8 +1349,8 @@ maintenance is needed.
 
 \begin{lemma}
 \label{lem:online-rebuilding-time}
-Through any arrival $t$, the total expected time spent rebuilding
-candidates and publishing output labels is
+For every prefix of $t$ arrivals, rebuilding candidates and publishing
+output labels take total expected time
 \[
  O\bigl(tTJ_0(Q+k+Lg)+tA+t\bigr).
 \]
@@ -1343,15 +1419,22 @@ input clusterings that separate $u$ and $v$, and
 $p_{uv}=\min\{d_{uv},1-d_{uv}\}$. For the arrived vertex set $V_t$,
 write $B_t=\sum_{\{u,v\}\subseteq V_t}p_{uv}$; the cost $f_t$ and
 optimum $\OPT_t$ also refer to the original input instance.
+For any vertex set $W$, write
+$f_W(C)=m^{-1}\sum_{i=1}^m d(C,P_i|_W)$ for the cost of a clustering
+$C$ of $W$.
 The main lemma of this subsection states the resulting guarantee.
 
 \begin{lemma}
 \label{on:deterministic}
-For every $0<\varepsilon\le1$, there is a deterministic online algorithm
-for consensus clustering that is $(1.21+\varepsilon)$-competitive after
-every arrival, including under adaptive arrivals. Through arrival $t$,
-each vertex has recourse $O(\varepsilon^{-1}\log(t+2))$, and the total
-running time is $O_\varepsilon(\operatorname{poly}(t,m))$.
+For every $0<\varepsilon\le1$, there is a deterministic online
+algorithm whose output $C_t$ satisfies
+\[
+ f_t(C_t)\le(1.21+\varepsilon)\OPT_t
+\]
+after every arrival $t$, including under adaptive arrivals.
+Through arrival $t$, each vertex changes its label at most
+$O(\varepsilon^{-1}\log(t+2))$ times, and the total running time
+is $O_\varepsilon(\operatorname{poly}(t,m))$.
 \end{lemma}
 
 To prove \cref{on:deterministic}, we need to prove the following
@@ -1360,14 +1443,19 @@ without changing any earlier labels. We first describe the
 construction and introduce the notation used in these lemmas.
 
 An algorithm is \emph{irrevocable} if each vertex receives its
-permanent cluster assignment when it arrives. Let
+permanent cluster assignment when it arrives. In \emph{metric
+correlation clustering}, co-clustering a pair $u,v$ costs $a_{uv}$
+and separating it costs $1-a_{uv}$, where the symmetric weights
+$a_{uv}\in[0,1]$ satisfy $a_{uu}=0$ and the triangle inequality. Let
 $\alpha_{\rm met}$ be the constant competitive ratio of the
 deterministic irrevocable algorithm for metric correlation clustering
 of Davies, Moseley and Newman~\cite{DMN2026}, and set
 $C_0=112(1+2\alpha_{\rm met})$.
-At a rebuilding time $s$, our algorithm computes a deterministic
-clustering of $S=V_s$ and improves it by cost-decreasing splits and
-merges. An extension of this initial clustering then assigns later
+At a rebuilding time $s$, the deterministic offline algorithm of
+\cref{off:det}, described in Appendix~\ref{app:deterministic-seed}, computes
+a clustering of $S=V_s$ at accuracy $\varepsilon/2$. We improve it
+by the cost-decreasing splits and merges defined below.
+An extension of this initial clustering then assigns later
 vertices without changing any earlier labels. We show that the
 additional cost through time $t$ is at most $C_0(B_t-B_s)$. The
 algorithm rebuilds when this bound would exceed its allowed error.
@@ -1414,8 +1502,8 @@ The split condition bounds the smaller of these two costs.
 
 \begin{lemma}
 \label{seedext:onevertex}
-For every cluster $C$ in a locally optimal initial clustering and
-every later vertex $v$,
+For every cluster $C$ of a locally optimal initial clustering of $S$
+and every later vertex $v\notin S$,
 \[
  \min\{S_C(v),|C|-S_C(v)\}\le7B_C(v).
 \]
@@ -1463,14 +1551,14 @@ For distinct clusters $C,D$ of a locally optimal initial clustering,
 \[
  \frac1{|C||D|}\sum_{u\in C,w\in D}d_{uw}\ge\frac12.
 \]
-Consequently, for every vertex $v$ and every $r<1/4$, at most one
-initial cluster $C$ satisfies $S_C(v)/|C|<r$.
+Consequently, each later vertex $v$ satisfies $S_C(v)<|C|/4$ for
+at most one initial cluster $C$.
 \end{lemma}
 \begin{proof}
 The first inequality is precisely the condition that merging $C,D$
 does not decrease cost. If both average distances to $v$ were below
-$r$, averaging $d_{uw}\le d_{uv}+d_{vw}$ over $u\in C,w\in D$ would
-make their cross-cluster average smaller than $2r<1/2$, a contradiction.
+$1/4$, averaging $d_{uw}\le d_{uv}+d_{vw}$ over $u\in C,w\in D$
+would make their cross-cluster average smaller than $1/2$, a contradiction.
 \end{proof}
 
 \paragraph{An auxiliary random extension.}
@@ -1493,13 +1581,14 @@ only pairs involving a later vertex.
 
 \begin{lemma}
 \label{seedext:additional}
-For every fixed set $W$ of later vertices,
+For every fixed set $W$ of later vertices, the auxiliary random
+extension satisfies
 \[
  \mathbb E\bigl[f_{S\cup W}(\mathcal C^{\rm ext})-f_S(\mathcal C)\bigr]
  \le112\sum_{\substack{\{u,v\}\subseteq S\cup W\\
                         \{u,v\}\not\subseteq S}}p_{uv}.
 \]
-The expectation is over $R,P$, with the initial clustering fixed.
+The expectation is over the choices of $R$ and $P$.
 \end{lemma}
 \begin{proof}
 First consider a vertex $v\in W$ and its chosen initial cluster $C$,
@@ -1551,15 +1640,15 @@ applies.
 
 \begin{lemma}
 \label{virt:lemma}
-Every locally optimal initial clustering of $S=V_s$ has a deterministic
-online extension that preserves the initial clustering and gives each
-later vertex its permanent label at arrival. After every arrival $t$,
-its additional original consensus cost is at most
+Every locally optimal clustering $\mathcal C$ of $V_s$ admits a
+deterministic online extension $C_t$ that preserves all previously
+assigned labels and satisfies
 \[
- C_0(B_t-B_s),\qquad C_0=112(1+2\alpha_{\rm met}).
+ f_t(C_t)-f_s(\mathcal C)\le C_0(B_t-B_s)
 \]
-The extension runs in polynomial time and applies to arbitrary arrival
-orders, including adaptive orders.
+after every arrival $t\ge s$.
+The extension runs in polynomial time in $t,m$ and applies also to
+adaptive arrivals.
 \end{lemma}
 \begin{proof}
 Let $Z$ denote the random extension in \cref{seedext:additional}, and
@@ -1599,11 +1688,12 @@ algorithm, independently of how the arrival sequence is chosen.
 Now we are ready to complete the proof of
 \cref{on:deterministic}.
 \begin{proof}[Proof of \cref{on:deterministic}]
-At rebuilding times, invoke \cref{off:det} with accuracy
-$\varepsilon/2$. Write $\alpha=601/500+\varepsilon/2$ for the offline
+At each rebuild, use \cref{off:det} with accuracy $\varepsilon/2$.
+Write $\alpha=601/500+\varepsilon/2$ for the offline
 approximation ratio and $\tau=\varepsilon/2$ for the extension error
 tolerance. While $B_t<1/2$, publish the exact majority clustering with
-persistent labels, as described in \cref{sec:preliminaries}.
+persistent labels, using the majority argument in the proof of
+\cref{sig:base} on all $m$ inputs.
 
 At the first time $s$ with $B_s\ge1/2$, compute an offline initial
 clustering and make it locally optimal. Extend it using
@@ -1638,14 +1728,18 @@ therefore remains valid for adaptive arrivals.
 \end{proof}
 
 \subsubsection{Proof of the main online theorem}
+\label{sec:analysis-online-proof}
 
+In this subsection, we combine the guarantees for candidate costs,
+selection, and label changes to prove \cref{on:loglog}.
 Now we are ready to prove \cref{on:loglog}.
 
 \begin{proof}[Proof of \cref{on:loglog}]
 Use the randomized algorithm of \cref{sec:algorithms-online} with
-$\delta=\varepsilon/100$ and $\gamma=601/500$. The offline
-construction in the proof of \cref{off:linear}, applied to each
-copy's sample at accuracy $\delta$, supplies an initial clustering
+$\delta=\varepsilon/100$ and $\gamma=601/500$. The offline algorithm
+of \cref{sec:offline}, with the confidence amplification in the proof
+of \cref{off:linear}, is applied to each copy's sample at accuracy
+$\delta$. Each call supplies an initial clustering
 of sample approximation ratio $\gamma+\delta$ with the prescribed
 failure probability $1/(4000J_0)$. The preparation in
 \cref{sig:prepare} does not increase its cost, and the extension
@@ -1692,7 +1786,8 @@ these estimates yield
   =O\bigl(\varepsilon^{-3}\log n+\log(2/\zeta)\bigr).
 \]
 Each vertex changes its label at most once per selection, and the
-fallback preserves every previously published label. Thus the bound
+fallback recalled in \cref{sec:analysis-selection} preserves every
+previously published label. Thus the bound
 holds deterministically for every vertex, completing the proof.
 \end{proof}
 
