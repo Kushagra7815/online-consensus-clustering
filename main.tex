@@ -143,7 +143,7 @@
 \allowdisplaybreaks[1]
 \setlength{\parskip}{0.2em}
 \setlength{\parindent}{1.2em}
-\title{Efficient Offline, Online, and Fully Dynamic Consensus Clustering}
+\title{Consensus Clustering: Online and Fully Dynamic }
 \author{}
 \date{}
 \begin{document}
@@ -206,9 +206,7 @@ Let $m$ be the number of input partitions, and fix
 $0<\varepsilon\le1$ and $0<\zeta<1$. We use
 $O_\varepsilon(\cdot)$\footnote{The notation $O_\varepsilon(\cdot)$
 hides a multiplicative factor depending on $1/\varepsilon$.}
-for the running-time and space bounds below. Each algorithm assumes constant-time access
-to input cluster labels,
-as specified in Section~\ref{sec:preliminaries}.
+for the running-time and space bounds below. %Each algorithm assumes constant-time access to input cluster labels, as specified in Section~\ref{sec:preliminaries}.
 
 \begin{restatable}{theorem}{OfflineMain}
 \label{off:linear}
@@ -249,12 +247,9 @@ $O_\varepsilon(\operatorname{poly}(t,m))$ time through arrival $t$.
 \Needspace{9\baselineskip}
 \begin{restatable}{theorem}{DynamicMain}
 \label{thm:dyn-band}
-For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
-Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$, and its expected space is $O_\varepsilon((n+1)\log^2((\nupdate+2)/\zeta))$ on $n$ active \tienlong{current?} vertices.
-
-Against an adaptive adversary, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation, with $O_\varepsilon(m^2)$ expected amortized update time and $O_\varepsilon((n+1)m^2)$ expected space. \tienlong{what is the probability of success for adaptive adversary?}
-
-Both algorithms answer label and same-cluster queries in worst-case $O(1)$ time.
+ There exists a randomized consensus clustering algorithm, that for any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, maintains a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
+Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$.
+Further, the algorithm answer label and same-cluster queries in worst-case $O(1)$ time.
 \end{restatable}
 
 The offline and randomized online and fully dynamic bounds are independent
@@ -409,7 +404,7 @@ the best polynomial-time offline approximation ratio up to an
 additive $o(1)$ with high probability, using messages of size
 nearly linear in the number of vertices per machine.
 
-\input{tableofnotations.tex}
+% \input{tableofnotations.tex}
 
 \input{preliminaries.tex}
 
@@ -417,7 +412,7 @@ nearly linear in the number of vertices per machine.
 
 \section{Online Consensus Clustering}
 \label{joint:section}
-In this section, we study the problem of online consensus clustering. In particular for this problem, we achieve a competitive ratio of $(1.21 + \varepsilon)$ with high probability and $O(\log n)$ worst-case recourse for each vertex. More specifically, we state the result in the following theorem.
+In this section, we study the problem of online consensus clustering. In particular, we achieve a competitive ratio of $(1.21 + \varepsilon)$ with high probability and $O(\log n)$ worst-case recourse for each vertex. More specifically, we state the result in the following theorem.
 \OnlineMain*
 
 In the following subsections, we aim to prove \cref{on:loglog}.
@@ -437,7 +432,7 @@ arrivals is given in \cref{det:section}.
 In this section, we describe the online algorithm for consensus clustering.
 Recall that the input consists of a sequence of at most $n$ vertices,
 arriving one at a time, with access to each arriving vertex's labels in
-$m$ fixed input clusterings $P_1,\ldots,P_m$. The algorithm is also
+$m$ fixed input clusterings $P_1,\ldots, P_m$. The algorithm is also
 given an upper bound $n\ge2$ on the number of arrivals, an accuracy
 parameter $0<\varepsilon\le1$, and a failure probability $0<\zeta<1$.
 For each time $t$, let $V_t$ be the set of arrived vertices, with
@@ -477,7 +472,7 @@ algorithm, including across rebuilds. Initially,
 $C_0^j=\varnothing$ for every copy.
 
 Recall that, for two clusterings $C$ and $P$ on the same vertex set,
-$d(C,P)$ is the number of unordered vertex pairs on which their
+$d(C, P)$ is the number of unordered vertex pairs on which their
 co-clustering decisions differ. Writing $P|_{V_t}$ for the
 restriction of $P$ to $V_t$, the cost of a clustering $C$ on
 copy $j$'s sample is
@@ -763,7 +758,7 @@ procedures maintain a good clustering on one fixed sample with few
 label changes.
 
 Fix a sample of $k$ input clusterings and suppress the copy index in
-$d_e,p_e,B_t,D_t$. Throughout this subsection, $f_t$ and $\OPT_t$
+$d_e,p_e, B_t, D_t$. Throughout this subsection, $f_t$ and $\OPT_t$
 refer to the average cost and the optimum on this sampled instance.
 Recall that $D_t$ is its disagreement value and $B_t$ is the sum of
 its minimum pairwise costs, as defined in \cref{sec:algorithms-online}.
@@ -909,7 +904,7 @@ contribute at most $k B_C(x)$. Thus the total is at most $9kB_C(x)$
 in either case. Sum over the additional pairs.
 \end{proof}
 
-Now we are ready to complete the proof of \cref{sig:base}.
+We are now ready to complete the proof of \cref{sig:base}.
 
 \begin{proof}[Proof of \cref{sig:base}]
 The pairwise inequalities
@@ -948,7 +943,7 @@ This proves the recourse bound on every execution, independently
 of whether the offline calls succeed.
 
 We also record the implementation bounds used later. Denote the
-sampled inputs by $P_1,\ldots,P_k$. The identity
+sampled inputs by $P_1,\ldots, P_k$. The identity
 \[
  D_t=k^{-2}\sum_{i<j}d(P_i|_{V_t},P_j|_{V_t})
 \]
@@ -1089,7 +1084,7 @@ endpoint $t$, at least $3T/160$ copies satisfy
 at every time $v\le t$ at which copy $j$ is active.
 \end{lemma}
 \begin{proof}
-A copy whose offline calls all succeed has
+A copy whose offline calls all succeed has an 
 approximation ratio at most $a=\gamma+2\delta$ on its sample at every
 active time, by the cost argument in \cref{sig:base} with
 $\tau=\delta$. An earlier synchronized rebuild only restarts this
@@ -1106,7 +1101,7 @@ gives $f^j_t(F_t)\le(1+1/k)o$ with probability at least $1/13$.
 By \cref{lem:expected.R.V.is.bounded}, Markov's inequality gives
 $R_j(V_t)\le\delta o$ except with
 probability $1/52$. Their intersection has probability at least
-$3/52$ and implies the desired cost bound. When $o=0$ the terms
+$3/52$ and implies the desired cost bound. When $o=0$, the terms
 are zero almost surely.
 
 The sampling events just described depend only on the independently
@@ -1156,7 +1151,7 @@ for the average on any $r$ collections and thus for the difference of
 the two minimum averages.
 \end{proof}
 
-Recall that a copy is eligible when it is active and its history
+Recall that a copy is eligible when it is active, and its history
 score is at most the selection threshold. The eligible indices form
 $\mathcal I_u=\{j:j\text{ is active and }H_j(u)\le\beta_u\}$.
 For a fixed endpoint $t$, the estimates $G_v(F'_v)$ are nondecreasing
@@ -1394,7 +1389,7 @@ and all changes to earlier labels. Each such scan through this
 prefix costs at most $O(t)$, and the selection cap allows at most
 $A$ selections. All other arrivals preserve previously published
 labels and require only the new vertex's label to be reported.
-This also holds after the permanent fallback is activated. Hence
+This also holds after the permanent fallback is activated. Hence, 
 publishing output labels takes $O(tA+t)$ total time, proving the
 claim.
 \end{proof}
@@ -1419,7 +1414,7 @@ query compares two entries, so both take worst-case $O(1)$ time.
 \end{proof}
 
 The analysis also explains the fixed-accuracy bound in the introduction:
-choosing the internal tolerance $\delta=1/3125$ gives
+Choosing the internal tolerance $\delta=1/3125$ gives
 $601/500+25\delta=1.21$, with the same running-time and recourse
 bounds at constant accuracy.
 
@@ -1567,7 +1562,7 @@ most one initial cluster.
 
 \begin{lemma}
 \label{seedext:merge}
-For distinct clusters $C,D$ of a locally optimal initial clustering,
+For distinct clusters $C, D$ of a locally optimal initial clustering,
 \[
  \frac1{|C||D|}\sum_{u\in C,w\in D}d_{uw}\ge\frac12.
 \]
@@ -1575,7 +1570,7 @@ Consequently, each later vertex $v$ satisfies $S_C(v)<|C|/4$ for
 at most one initial cluster $C$.
 \end{lemma}
 \begin{proof}
-The first inequality is precisely the condition that merging $C,D$
+The first inequality is precisely the condition that merging $C, D$
 does not decrease cost. If both average distances to $v$ were below
 $1/4$, averaging $d_{uw}\le d_{uv}+d_{vw}$ over $u\in C,w\in D$
 would make their cross-cluster average smaller than $1/2$, a contradiction.
@@ -1642,7 +1637,7 @@ this event therefore has probability at most
  \min\{1,16d_{vw}+1/m\}\le\min\{1,17d_{vw}\},
 \]
 because every positive $d_{vw}$ is at least $1/m$. When $d_{vw}=0$,
-the two minima coincide and the event is empty. If $d_{vw}\le1/2$,
+the two minima coincide, and the event is empty. If $d_{vw}\le1/2$,
 the probability bound and a cost of at most one give an expected
 contribution of at most $17p_{vw}$. If $d_{vw}>1/2$, the separation
 cost itself is $1-d_{vw}=p_{vw}$. The preceding three cases are
@@ -1688,11 +1683,11 @@ Reuse its original cluster labels.
 
 Fix any later arrival time and let $D$ be the algorithm's output.
 For a clustering $X$ of the current vertices, its auxiliary cost is
-$f_a(X)=\mathbb E_Z[d(X,Z)]$. Let $E$ denote the expected original
+$f_a(X)=\mathbb E_Z[d(X, Z)]$. Let $E$ denote the expected original
 cost of $Z$ on pairs with at least one endpoint outside $S$. If $Z'$
 is an independent copy of $Z$ and $P$ is an independent uniform
 original input, the triangle inequality through $P$, restricted to
-these pairs, gives $\mathbb E[d(Z',Z)]\le2E$. Pairs contained in $S$
+these pairs, gives $\mathbb E[d(Z', Z)]\le2E$. Pairs contained in $S$
 contribute zero because both extensions preserve its clustering.
 Consequently, $\min_X f_a(X)\le2E$, and the competitive guarantee
 implies $f_a(D)\le2\alpha_{\rm met}E$.
@@ -1752,7 +1747,7 @@ therefore remains valid for adaptive arrivals.
 
 In this subsection, we combine the guarantees for candidate costs,
 selection, and label changes to prove \cref{on:loglog}.
-Now we are ready to prove \cref{on:loglog}.
+We are now ready to prove \cref{on:loglog}.
 
 \begin{proof}[Proof of \cref{on:loglog}]
 Use the randomized algorithm of \cref{sec:algorithms-online} with
@@ -1813,8 +1808,8 @@ holds deterministically for every vertex, completing the proof.
 
 \input{dynamic.tex}
 
-Appendix~\ref{app:recourse} gives a lower bound on recourse per vertex over all updates
-for explicit output under deletions.
+% Appendix~\ref{app:recourse} gives a lower bound on recourse per vertex over all updates
+% for explicit output under deletions.
 
 \bibliographystyle{abbrvurl}
 \bibliography{references}
@@ -1822,282 +1817,196 @@ for explicit output under deletions.
 \clearpage
 \appendix
 
-\section{The cluster LP on a group of vertices}
+\section{Computing the cluster LP weights}
 \label{app:packing}
 
-We construct the fractional solution used by
-Lemma~\ref{band:linear-seed}. Its input is a group $V_b$ of $s$ vertices,
-with input-cluster sizes at most $D$. The allowable error
-$\sigma sD$ lets us keep a bounded number of candidate clusters containing
-each vertex.
+We construct the cluster LP weights used by \BandSeed{} on a group
+\(\group{b}\) of \(s\) vertices with input-cluster sizes at most \(D\).
+The additive error lets us use a bounded number of candidate
+clusters per vertex.
 
-% \begin{lemma}\label{lem:band-packing}
-% Under the assumptions of Lemma~\ref{band:linear-seed}, we can find
-% feasible cluster LP weights of cost at most
-% $\OPT+(500\sigma/601)sD$ in $O_{k,\sigma}(s)$ expected time
-% and space. Every vertex belongs to a bounded number of sets
-% of positive weight, and the weights have a common denominator
-% depending only on $k,\sigma$.
-% \end{lemma}
 \begin{proof}[Proof of Lemma~\ref{lem:band-packing}]
-Let $w_{uv}=1-2d_{uv}$ be the saving in cost when $u,v$ are placed
-in the same cluster. The cost of a partition is the cost of the
-singleton partition minus the sum of $w_{uv}$ over pairs within its
-clusters. We construct feasible cluster LP
-weights with cost at most $\operatorname{OPT}+\omega sD$, where
-$\omega=500\sigma/601$.
+Let \(\omega=500\sigma/601\) and \(w_{uv}=1-2\weight{uv}\).
+Relative to the singleton \clustering, a feasible LP solution \(z\)
+saves
+\[
+    \sum_S z_S \sum_{\{u,v\}\in\binom{S}{2}} w_{uv}.
+\]
+It suffices to obtain the saving of an optimal \clustering up to
+an additive error of \(\omega sD\).
 
-\emph{Bounding the diameter of optimal clusters.}
-Let $q=(k+1)/2$ and $m_k=\binom{k}{q}$. For each choice of $q$
-input positions, group vertices with identical labels on those
-positions. Every group has size at most $D$. For a
-parameter $\kappa>0$ to be chosen, call a group \emph{large} if its size
-is at least $\kappa D$ and \emph{small} otherwise. Replace $w_{uv}$ for a
-positive pair by $-1/k$ if it belongs to no common large group.
-All other nonpositive weights are at most $-1/k$ because $k$ is odd.
-Each pair whose weight changes belongs to a small group, and its
-weight decreases by at most two. For each choice of $q$ coordinates, the sum of the squared
-small-group sizes is at most $\kappa Ds$. Summing over the choices
-bounds the total weight loss by $m_k\kappa sD$.
+\emph{Bounding cluster diameters.}
+Let \(q=(k+1)/2\), \(m_k=\binom{k}{q}\), and
+\(\kappa=\omega/(4m_k)\). For each choice of \(q\) input positions,
+group vertices with the same labels on those positions. Each group
+lies in an input cluster and has size at most \(D\). Call a group
+\emph{large} if its size is at least \(\kappa D\) and \emph{small}
+otherwise. Set \(\widetilde w_{uv}=-1/k\) for each positive pair with no common
+large group, and set \(\widetilde w_{uv}=w_{uv}\) otherwise. Every
+changed pair shares a small group and loses at most two in weight.
+For a fixed choice of positions, the small groups contribute at
+most \(\sum_{A\text{ small}}2\binom{\card{A}}{2}\le\kappa Ds\) to
+this loss. Summing over the choices bounds the total loss by
+\(m_k\kappa sD\).
 
-Consider an optimum for the modified weights. Within a cluster
-$C$ of size at least two, the graph of positive-weight pairs must
-be connected. Otherwise, separating its connected components
-strictly increases the total weight within clusters. If a vertex has $r$ positive neighbors
-in $C$, splitting it off cannot increase that total weight, so
-$r-(|C|-1-r)/k\ge0$. Its closed neighborhood, consisting of itself
-and its positive neighbors, has size at least $|C|/(k+1)$.
-The closed neighborhoods of every third vertex on a shortest
-path are disjoint. Therefore the diameter of this graph on $C$
-is at most $3(k+1)$. A vertex in no large group has no positive-weight
-neighbor and is a singleton.
+Fix an optimum for \(\widetilde w\). In any nonsingleton cluster
+\(C\), the positive-weight pairs must connect \(C\). Otherwise,
+splitting the connected components removes only negative weights
+and increases the saving. Since \(k\) is odd, every negative weight
+is at most \(-1/k\). If a vertex has \(r\) positive neighbors in
+\(C\), splitting it off cannot improve the saving, so
+\[
+    r-\frac{\card{C}-1-r}{k}\ge 0.
+\]
+Its closed neighborhood therefore has size at least
+\(\card{C}/(k+1)\). Taking every third vertex on a shortest path
+gives disjoint closed neighborhoods, so the diameter is at most
+\(3(k+1)\). A vertex in no large group has no positive-weight
+neighbor and forms a singleton.
+Assign each vertex that belongs to a large group to one such
+group. Join two large groups in a graph if they intersect. Fix
+a group \(A\) and a choice of \(q\) positions. That choice shares
+an input position with the positions defining \(A\), so all its
+groups that meet \(A\) lie in a single input cluster. These groups
+are disjoint, and each has size at least \(\kappa D\), so there are
+at most \(1/\kappa\) of them. The graph has degree at most
+\(m_k/\kappa\), and there are at most \(m_k s/(\kappa D)\) large
+groups.
 
-Assign each remaining vertex to one large group containing it. Use the graph of large
-groups in which two groups are
-adjacent if they intersect. For a fixed group and another fixed
-coordinate subset, all groups of that subset intersecting the given
-group lie in a single common input cluster because the coordinate subsets
-intersect since both have size $q$. These groups are disjoint and
-each contains at least $\kappa D$ vertices. Hence the graph has degree
-at most $m_k/\kappa$. The groups assigned to the endpoints of a positive pair have graph
-distance at most two, through a large group containing both endpoints. Consequently all
-groups assigned to the vertices of a
-nonsingleton optimal cluster are contained in a ball of radius
-$R=6(k+1)$ about any one of them. Let $L$ bound the size of any such
-ball, a constant depending only on $k,\kappa$. There are at most
-$m_k s/(\kappa D)$ large groups. All groups, vertex assignments and
-intersections can be built in $O_k(s)$ expected time by hashing label
-tuples and recording the pairs of large groups containing each vertex.
+The assigned groups of a positive-weight pair under
+\(\widetilde w\) have distance at most two, through a large group
+containing both endpoints. Thus the assigned groups of the vertices
+in an optimal cluster have pairwise distance at most
+\(R_0=6(k+1)\). Let \(L_0\) bound the size of a radius-\(R_0\) ball
+in the group graph. It depends only on \(k \) and \(\kappa\). Hashing the
+partial label tuples and recording intersections through each
+vertex builds the groups and their graph in \(O_k(s)\) expected
+time.
 
-\emph{Grouping vertices by frequent input labels.}
-Let $V_A$ be the vertices assigned to large group $A$. Fix $\eta>0$. In each coordinate
-keep labels that appear at
-least $\eta D$ times in $V_A$, and also keep the labels defining $A$
-on its $q$ fixed coordinates. Mark the remaining entries as missing.
-The resulting tuples partition $V_A$ into at most $(2+1/\eta)^k$
-\emph{equivalence classes}: two vertices are equivalent when their retained
-tuples are identical. Count a coordinate as agreeing only when
-the two labels are present and equal. The reduced weight $w'_{uv}$
-is therefore at most $w_{uv}$ and is constant for each pair of equivalence classes.
-For distinct vertices in the same equivalence class it is positive because the
-$q$ defining labels of group $A$ agree.
+\emph{Grouping vertices by retained labels.}
+Let \(V_A\) be the vertices assigned to large group \(A\), and set
+\(\eta=\omega/(16L_0)\). In each coordinate, retain the labels
+that occur at least \(\eta D\) times in \(V_A\). Also retain the
+labels defining \(A\), and mark the other entries as missing.
+The retained label tuples partition \(V_A\) into at most
+\((2+1/\eta)^k\) equivalence classes.
+Define \(w'_{uv}\) by counting an agreement only when both labels
+are present and equal. Then \(w'_{uv}\le w_{uv}\), and the reduced
+weight is constant for pairs between any two classes. Within a
+class, the weight is positive because the \(q\) labels defining
+its assigned group are retained.
 
-For assigned groups $A,B$ at distance at most $R$ and one coordinate, at most
-$\eta D(|V_A|+|V_B|)$ ordered comparisons lose a matching label. When the label is unretained on the $A$ side, each vertex in $V_B$
-sees fewer than $\eta D$ such matches, and conversely. This bound
-also covers $A=B$. Since one lost match changes the weight by $2/k$,
-the sum of the weight reductions over all such pairs of assigned groups is at most
-$4L\eta sD$. Applied to the optimal clustering for the modified weights, this bounds the difference between
-its total original and reduced weights within clusters.
-By the first modification, the total original weight within its clusters
-is at least the total within the original optimal clusters minus
-$m_k\kappa sD$.
+Consider assigned groups \(A,B\) at distance at most \(R_0\).
+In one coordinate, each vertex in \(V_B\) loses fewer than
+\(\eta D\) matches through labels dropped in \(V_A\), and the
+same bound holds with \(A,B\) reversed. Thus at most
+\(\eta D(\card{V_A}+\card{V_B})\) ordered pairs lose a match in
+that coordinate. Each group has at most \(L_0\) partners within
+distance \(R_0\), and each lost match reduces the weight by
+\(2/k\). Summing over the group pairs and coordinates bounds the
+total reduction by \(4L_0\eta sD\).
+This bound covers all pairs within the optimum for
+\(\widetilde w\). Its saving under \(w\) is at least its saving
+under \(\widetilde w\), which is within \(m_k\kappa sD\) of the
+original optimum's saving. Under \(w'\), it therefore loses at
+most \((m_k\kappa+4L_0\eta)sD\) relative to the original optimum.
 
-To see that whole equivalence classes suffice, choose an independent uniform
-representative from each equivalence class and give its equivalence class the representative's
-cluster label in the modified optimum. The expected total weight between
-two distinct equivalence classes is unchanged because all pairs between them have
-the same reduced weight. Placing all vertices of a equivalence class in one cluster can
-only increase the total weight within clusters. Each resulting cluster uses only groups
-assigned to vertices of
-one cluster in the modified optimum, all within one radius-$R$ ball.
-Vertices assigned to no large group remain singleton clusters. Averaging gives a partition into
-unions of whole equivalence classes with at least the required total weight within clusters.
+Independently choose a uniform representative of each class and
+assign the whole class to the representative's cluster in the
+optimum for \(\widetilde w\). The expected saving between two
+distinct classes is unchanged, since all pairs between them have
+the same reduced weight. Joining all vertices within a class can
+only increase the saving. Each class has the same assigned group
+as its representative, so the groups used by any resulting
+cluster lie in one radius-\(R_0\) ball. Vertices in no large group
+stay singleton. Some choice of representatives therefore attains
+the preceding saving bound using unions of whole classes.
+
+\emph{Packing candidate clusters.}
+In each radius-\(R_0\) ball, enumerate the nonempty subsets \(E\)
+of its equivalence classes. Let \(c_E\) be the total reduced
+internal weight of the union of those classes, computed from
+their sizes and retained label tuples. Keep the candidates with
+\(c_E>0\) and identify repeated subsets by hashing. The packing LP
+maximizes \(\sum_E c_Ez_E\) subject to \(z_E\ge 0\) and
+\(\sum_{E\ni i}z_E\le 1\) for each class \(i\). The partition above,
+after dropping clusters of nonpositive saving, is a feasible
+packing with at least the same saving.
+Each candidate contains a bounded number of classes. Each class
+appears in at most \(L_0\) balls and hence in a bounded number of
+candidates. There are \(O_{k,\kappa,\eta}(s/D)\) candidates, and
+each has \(c_E=O((L_0D)^2)\). Thus
+\(\sum_E c_E=O_{k,\kappa,\eta}(sD)\).
 
 \emph{Solving the packing LP.}
-Within every $R$-ball enumerate all nonempty subsets of its equivalence classes.
-For each union $E$ of equivalence classes let $c_E$ be the sum of its reduced internal weights,
-computed from equivalence-class sizes and retained label tuples, and retain candidate clusters with
-$c_E>0$. The variables $z_E\ge0$ have one constraint
-$\sum_{E\ni i}z_E\le1$ per equivalence class $i$ (membership here denotes containment
-of the equivalence class). The preceding partition, after omitting candidate clusters
-whose total internal weight is nonpositive, is feasible. Each candidate cluster contains a
-bounded number of equivalence classes, and each
-equivalence class belongs to a bounded number of candidate clusters. There are
-at most $L$ possible centers for balls containing that equivalence class, each with
-a bounded number of equivalence classes. Repeated candidate clusters can either be
-deduplicated or kept as separate variables. Each $c_E=O((LD)^2)$ and
-there are $O_{k,\kappa,\eta}(s/D)$ candidate clusters. Thus
-$\sum_E c_E\le K sD$, with $K$ depending only on $k,\kappa,\eta$.
-
-For an additive approximation to this packing LP, put
-$b_i=\max_{E\ni i}c_E$ (zero for unused equivalence classes),
-$g_E=c_E+\sum_{i\in E}b_i$, and $l_i(z)=\sum_{E\ni i}z_E$.
-Subject to $0\le z_E\le1$ for every candidate cluster $E$, maximize
-the concave function
+For each class \(i\), let \(b_i=\max_{E\ni i}c_E\), with \(b_i=0\)
+if the class has no candidates. Set
+\(g_E=c_E+\sum_{i\in E}b_i\) and \(l_i(z)=\sum_{E\ni i}z_E\).
+On the cube \(0\le z_E\le 1\), consider the concave function
 \[
- P(z)=\sum_E c_Ez_E-\sum_i b_i(l_i(z)-1)_+ .
+    P(z)=\sum_E c_Ez_E-\sum_i b_i(l_i(z)-1)_+.
 \]
-A supergradient of a concave function gives an affine upper bound
-at its current point. For $P$ one such vector has coordinates
-$v_E=c_E-\sum_{i\in E:\,l_i(z)>1}b_i$, with $|v_E|\le g_E$.
-For a positive integer $M$, initialize $z_E=0$ for all $E$ and perform $M^2$ steps of
-$z_E\leftarrow[z_E+v_E/(Mg_E)]_0^1$, where the brackets denote clipping
-to the unit interval. Let $\bar z$ be the average of the vectors
-before these steps. For a feasible optimum $z^*$, clipping cannot
-increase squared distance to $z_E^*$, so
+A supergradient has coordinates
+\(v_E=c_E-\sum_{i\in E:\,l_i(z)>1}b_i\), so \(|v_E|\le g_E\).
+Since the candidate--class incidences are bounded,
+\(\sum_E g_E=O_{k,\kappa,\eta}(sD)\). Choose a constant
+\(C_0\ge 1\), depending only on \(k,\kappa,\eta\), such that both
+\(\sum_E c_E\) and \(\sum_E g_E\) are at most \(C_0sD\), and take
+\(M=J=\lceil 4C_0/\omega\rceil\).
+
+Start at \(z=0\) and perform \(M^2\) updates
+\(z_E\leftarrow[z_E+v_E/(Mg_E)]_0^1\), where the brackets denote
+clipping to \([0,1]\). Let \(\bar z\) be the average of the
+vectors before the updates. For a feasible optimum \(z^*\),
+clipping gives
 \[
- v_E(z_E^*-z_E)\le
- \tfrac12 M g_E\big[(z_E-z_E^*)^2-(z_{E,\mathrm{new}}-z_E^*)^2\big]
- +\tfrac{v_E^2}{2Mg_E}
+    v_E(z_E^*-z_E)
+    \le \frac{Mg_E}{2}
+        \bigl[(z_E-z_E^*)^2-(z_{E,\mathrm{new}}-z_E^*)^2\bigr]
+        +\frac{v_E^2}{2Mg_E}.
+\]
+The supergradient inequality bounds \(P(z^*)-P(z)\) by
+\(\sum_E v_E(z_E^*-z_E)\). Summing over the steps, the squared
+distances telescope. Using \(z_E^*\le 1\), \(|v_E|\le g_E\), and
+concavity gives
+\[
+    P(\bar z)\ge \sum_E c_Ez_E^*-\frac{\sum_E g_E}{M}.
 \]
 
-Summing over the $M^2$ steps telescopes the squared distances.
-Using $|v_E|\le g_E$ and concavity gives
-$P(\bar z)\ge\sum_E c_E z_E^*-\sum_E g_E/M$.
+Divide \(\bar z_E\) by \(\max\{1,\max_{i\in E}l_i(\bar z)\}\).
+This brings every load to at most one. Charge the loss on a
+rescaled candidate to a class \(i\in E\) of largest load. The
+charges to an overloaded class \(i\) total at most
+\[
+    b_i\left(1-\frac{1}{l_i(\bar z)}\right)
+        \sum_{E\ni i}\bar z_E
+    = b_i(l_i(\bar z)-1).
+\]
+Thus, the feasible packing has savings of at least \(P(\bar z)\).
+Rounding its weights down to multiples of \(1/J\) loses at most
+\(\sum_E c_E/J\). By our choices of \(\kappa,\eta, M, J\), the two
+weight reductions, the packing approximation, and the rounding
+each lose at most \(\omega sD/4\).
 
-To enforce feasibility, divide $\bar z_E$ by
-$\max\{1,\max_{i\in E}l_i(\bar z)\}$. The new load of any equivalence class is
-at most one, since each of its terms was divided by at least its
-old load if that load exceeded one. Charge the weight lost on $E$
-to a equivalence class $i$ attaining the largest load in $E$. For an overloaded
-equivalence class $i$, the sum of its charges is at most
-$b_i(1-1/l_i(\bar z))\sum_{E\ni i}\bar z_E=b_i(l_i(\bar z)-1)$.
-Thus the feasible packing has objective value at least $P(\bar z)$.
-The bounded number of candidate clusters per equivalence class implies $\sum_Eg_E=O_{k,\kappa,\eta}(sD)$.
-Round each feasible weight down to a multiple of $1/J$ for an integer
-$J$, losing at most $KsD/J$. Choose $\kappa$ first, then $\eta$,
-then $M,J$ sufficiently large, so that
-$m_k\kappa+4L\eta+(\sum_Eg_E)/(MsD)+K/J\le\omega$. Uniform choices
-are possible by the bounds above. Since all weights are multiples of
-$1/k$ and each equivalence class belongs to a bounded number of candidate clusters, the intermediate rationals
-have $O_{k,\sigma}(\log(s+2))$ bits. Empty candidate cluster families need no packing iterations. All
-enumeration and packing iterations require $O_{k,\sigma}(s)$ operations.
-
-Complete the weights with a singleton set for each vertex's
-unused weight. The true LP objective is at most
-$\OPT+\omega sD$ because the reduced pair weights are at most the
-original pair weights. Each vertex belongs to at most as many
-candidate clusters as its equivalence class and one added singleton. The counts
-and all candidate cluster lists use $O_{k,\sigma}(s)$ words.
+Give each vertex's singleton its unused weight. This makes the
+cluster LP solution feasible and keeps every weight a multiple
+of \(1/J\). Since the original internal weights are at least
+the reduced weights, the LP objective is at most
+\(\OPT+\omega sD\). Each vertex belongs to at most \(J\) sets of
+positive weight, since those weights sum to one.
+The label counts and candidate lists take \(O_{k,\sigma}(s)\)
+expected time to build. Each of the \(M^2\) updates scans the
+candidate--class incidences. For each \(E\), the iterates are
+multiples of \(1/(Mk g_E)\), since \(kv_E\) and \(kg_E\) are
+integers. Averaging and rescaling use only a bounded number of
+weights per class, so the intermediate rationals have
+\(O_{k,\sigma}(\log(s+2))\) bits. Expanding the final candidates
+into vertex lists also takes \(O_{k,\sigma}(s)\) time. The total
+expected time is \(O_{k,\sigma}(s)\).
 \end{proof}
 
-\section{Exact rounding calculations}
-\label{app:certificates}
 
-Both rounding analyses reduce to inequalities on pairs and triangles.
-The following programs check the inequalities using exact rational
-arithmetic.
-
-\subsection{Pivot using LP distances}
-\label{app:hybrid}
-Recall the pairwise upper bound $F(d,x)/w$ on the Pivot cost from Lemma~\ref{lp:hybrid},
-where $d$ is the input separation fraction and $x$ is the LP distance.
-Let $t$ equal one on a positive edge and zero on a negative edge.
-A decision that violates the sign pays $1-d$ if $t=1$ and $d$ if $t=0$.
-Multiplying the difference between $F$ and $w$ times this cost by
-$1000$ gives
-\[
- G_t(d,x)=404d^2+(394t-2404y)d+1202y-197t,\qquad y=x^2/(1+x).
-\]
-For signs $(t_1,t_2,t_3)=(1,1,0)$ we must prove $\sum_iG_{t_i}\ge0$.
-On a rectangle in $(d,x)$, fixing $d$ makes $G_t$ affine in $y$,
-which is monotone in $x$. Thus a minimum is attained at one of the
-two $x$ endpoints. Given that endpoint, minimize the convex quadratic
-in $d$ by projecting $(2404y-394t)/808$ onto the permitted interval.
-
-The following Python~3 verifier evaluates those minima exactly and
-rounds each down. It covers the domains defined by the nonstrict sign inequalities, so equalities
-at the threshold are included. Every triangle or sign constraint
-used to tighten a box is necessary, and rounding a new endpoint
-outwards on the grid preserves the continuous feasible domain. Both
-closed children of a split include its midpoint and together cover
-the parent. The run visits $137737$ boxes and certifies $68869$ leaves.
-The least sum of scaled lower bounds among these leaves is $12037845$.
-\begin{Verbatim}[fontsize=\scriptsize]
-from fractions import Fraction as Q
-from functools import lru_cache
-
-N = 2**19
-T = 5*N//2
-S = 10**12
-
-@lru_cache(None)
-def edge(t, lo, hi, left, right):
-    values = []
-    for a in (left, right):
-        x = Q(a, N)
-        y = x*x/(1+x)
-        d = max(Q(lo, N), min(Q(hi, N), (2404*y-394*t)/808))
-        g = 404*d*d + (394*t-2404*y)*d + 1202*y - 197*t
-        values.append(g)
-    z = S*min(values)
-    return z.numerator//z.denominator
-
-todo = [[0, N, 0, N]*3]
-visited = leaves = 0
-smallest = None
-while todo:
-    box = todo.pop()
-    visited += 1
-    for iteration in range(4):
-        for i in range(3):
-            a, b, c = 4*i, 4*((i+1)%3), 4*((i+2)%3)
-            for j in (0, 2):
-                box[a+j] = max(box[a+j], box[b+j]-box[c+j+1],
-                               box[c+j]-box[b+j+1])
-                box[a+j+1] = min(box[a+j+1], box[b+j+1]+box[c+j+1])
-            if i < 2:
-                box[a+1] = min(box[a+1], (T-box[a+2]+3)//4)
-                box[a+3] = min(box[a+3], T-4*box[a])
-            else:
-                box[a] = max(box[a], (T-box[a+3])//4)
-                box[a+2] = max(box[a+2], T-4*box[a+1])
-    widths = [box[i+1]-box[i] for i in range(0, 12, 2)]
-    if min(widths) < 0:
-        continue
-    bound = sum(edge(int(i < 2), *box[4*i:4*i+4]) for i in range(3))
-    if bound >= 0:
-        leaves += 1
-        smallest = bound if smallest is None else min(smallest, bound)
-        continue
-    i = 2*widths.index(max(widths))
-    assert box[i+1]-box[i] >= 2
-    mid = (box[i]+box[i+1])//2
-    other = box.copy()
-    box[i+1], other[i] = mid, mid
-    todo.extend((box, other))
-assert (visited, leaves, smallest) == (137737, 68869, 12037845)
-\end{Verbatim}
-
-\paragraph{The same certificate at $6/5$.}
-Keep $u=\alpha/2$, $v=\alpha-1$, $w=1-u-v$ and set $\alpha=6/5$.
-The two metric triples
-\[
-  d=(2,490,490)/1000,\qquad x=(2,539,541)/1000
-\]
-give signs $(+,+,-)$. Each triple is realizable as partition separation
-fractions. Assign weight $(a+b-c)/2$ on the partition cutting
-edges with distances $a,b$, and similarly for the other two choices.
-Put the remaining weight on the partition with one cluster.
-Substituting the triples in the formula for $F$ yields
-$\sum_i F(d_i,x_i)/w<1988/1000$, whereas the three opposite
-decisions cost $1998/1000$. Thus the triangle certificate for this
-fixed threshold fails at $6/5$.
-
-\section{Other implementations and a recourse lower bound}
-
-\subsection{Deterministic offline clusterings}
+\section{A deterministic offline clustering}
 \label{app:deterministic-seed}
 
 The online algorithm for adaptive arrivals calls the following
@@ -2122,7 +2031,7 @@ on each group $V_b$. For the input candidate, take the cheapest sample position.
 For the candidate from cluster-based rounding, reveal the weighted random order one set at
 a time. After any prefix of the order, two assigned vertices have
 known labels, and an assigned and an unassigned vertex must remain
-separated. For two unassigned vertices no incident set has appeared.
+separated. For two unassigned vertices, no incident set has appeared.
 Their conditional probability of being co-clustered is their remaining
 common weight divided by their remaining union weight. For each
 possible next set one can therefore compute the conditional expected
@@ -2134,7 +2043,7 @@ from that lemma's one-step averaging argument, and testing all active
 vertices finds such a pivot. The cheapest of the three candidates meets
 the mixture's $\alpha=601/500$ fractional bound. The weights in each
 group are multiples of $1/J$ for an accuracy-dependent $J$, so all
-conditional co-clustering probabilities have denominators at most $2J$ and
+conditional co-clustering probabilities have denominators at most $2J$, and
 exact comparisons take polynomial bit time.
 
 With $\nu=\varepsilon/8$, choose the least-cost partition on each
@@ -2153,7 +2062,7 @@ and next-set tests on each sample
 use a polynomial in $n$ of absolute degree. This proves the time bound.
 \end{proof}
 
-\subsection{Recourse per vertex under deletions}
+\section{Recourse per vertex under deletions}
 \label{app:recourse}
 
 The fully dynamic algorithms maintain their current partition
@@ -2169,7 +2078,7 @@ $\Omega_{\alpha}(U)$ label changes on one of two continuously present
 vertices over $U$ updates. The maximum active size is a constant
 that depends only on $\alpha$. The statement holds for every assignment
 of persistent cluster identifiers. For a randomized algorithm, the
-lower bound holds on its event on which the approximation guarantee holds after all updates.
+lower bound holds on the event on which the approximation guarantee holds after all updates.
 \end{theorem}
 \begin{proof}
 Choose a positive integer $b$ such that
@@ -2213,7 +2122,7 @@ $b+1/2$. Every $\alpha$-approximate output now separates $u$ and $v$.
 
 Alternate between the two configurations by deleting the $b$ current
 vertices and inserting $b$ fresh vertices of the other group, one
-vertex per update. The input sequence is fixed in advance and the
+vertex per update. The input sequence is fixed in advance, and the
 maximum active size is $b+2$. Each completed transition consumes $2b$
 updates and changes the equality of the cluster identifiers of $u,v$. At
 least one of $u,v$ must therefore change its cluster identifier during that
@@ -2221,7 +2130,7 @@ transition, irrespective of how clusters are labeled. After $q$ transitions,
 $\operatorname{rec}(u)+\operatorname{rec}(v)\ge q$, so one of $u,v$ has
 recourse at least $q/2$. Starting from the empty set requires $b+2$
 initial insertions, giving $U=b+2+2bq$ and the claimed bound. The
-argument applies on every execution for which the approximation guarantee
+argument applies to every execution for which the approximation guarantee
 holds after all updates.
 \end{proof}
 

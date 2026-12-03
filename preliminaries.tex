@@ -9,10 +9,15 @@ the same cluster, and \emph{separated} if they belong to different clusters.
 
 For two \clusterings $ \cls{C}, \cls{P} $ of a set $ V $, their distance $ \dist{\cls{C}, \cls{P}}$ is the number of unordered pairs that are co-clustered in exactly one of $ \cls{C},\cls{P} $:
 \begin{align}
-    \dist{\cls{C}, \cls{P}} = \card{\{ u,v \}\subset V:\ u,\ v \text{ are co-clustered in exactly one of } \cls{C} \text{ or } \cls{P}} \nonumber
+    \dist{\cls{C}, \cls{P}} = \card{\{\{ u,v \}\subset V:\ u,\ v \text{ are co-clustered in exactly one of } \cls{C} \text{ or } \cls{P}\}} \nonumber
 \end{align}
 We remark that this distance is a metric, enabling us to use the triangle inequality.
 For any subset $ V'\subseteq V $, let $ \cls{C}|_{V'} $ denote the restriction of $ \cls{C} $ to $ V' $.
+
+We work with a label-based representation of clustering, where each vertex is assigned the label of the cluster it belongs to. Thus, all vertices in the same cluster are assigned the same label, and vertices in different clusters are assigned different labels.
+Given a label-based representation of a \clustering $\cls{C}$, let $\cls{C}(v)$ denote the label of vertex $v$ in $\cls{C}$, and let $\cls{C}_{\ell}$ denote the cluster of $\cls{C}$ with label $\ell$.
+
+\tienlong{Label query and co-cluster query}
 
 \paragraph{Consensus Clustering Problem.}\label{par:consensus_clustering_} % (fold)
 Given $ m $ \clusterings $ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} $ of a vertex set $ V $ as input, \emph{consensus clustering problem} seeks a \clustering $ \cls{C} $ of $ V $ that minimizes the \emph{cost} function
@@ -37,31 +42,17 @@ For any \clustering $ \cls{C} $, $ e = \{ u,v \} $ contributes $ \weight{e} $ to
 Let $ \mweight{e} = \min(\weight{e}, \weightminor{e}) $.
 The sum $ \summweight = \sum_{e} \mweight{e} $ over all unordered pairs $ e $ is therefore a lower bound on the optimal cost $ \OPT $.
 
-\tienlong{Rememeber to use throughout either identifier or labels}
 
-\paragraph{\texorpdfstring{\Clusterings}{Clusterings}'s Presentation.}
-We work with a label-based representation of clusterings.
-In particular, in an input \clustering, each vertex is assigned a label so that two vertices are co-clustered if and only if they have the same label.
-In other words, all vertices in the same cluster are assigned the same label, and vertices in different clusters are assigned different labels.
 
-Given a label-based representation of a \clustering $ \cls{C} $, the notation $ \cls{C}(v) $ denotes the label of vertex $ v $ in $ \cls{C} $, and $ \cls{C}_{\ell} $ denotes a cluster of $ \cls{C} $ with label $ \ell $.
 
 \subsection{Online and Dynamic Settings}\label{sub:online_and_dynamic_settings} % (fold)
 \paragraph{Fully Dynamic Setting.}\label{par:fully_dynamic_setting} % (fold)
 Initially, we start with an empty graph (empty vertex set).
-At each update time $ t $, an adversary either inserts a new vertex or deletes an existing vertex.
+At each update time $ t $, the adversary inserts a new vertex or removes an existing vertex.
 When a vertex is inserted, it reveals all its labels in the input \clusterings.
-Storing these labels is free.
 The algorithm is only charged for each query it makes to read a label.
+Each vertex gives constant-time access to its label in any input \clustering.
 
-Let $ \nupdate $ be the number of update times.
-For each $ t\in \{ 1,2, \dots, \nupdate \} $, an \emph{active set} $ V_t \subseteq V $ is the set of vertices that have arrived by time $ t $ and have not subsequently been deleted.
-We denote by $ \OPT_t $ the optimal cost of the consensus clustering problem on the input \clusterings restricted to $ V_t $.
-A clustering $ \cls{C} $ of $ V_t $ is $ \alpha $-approximation to $ \OPT_t $ if $ \cost_{V_{t}}(\cls{C}) \leq \alpha \OPT_{t} $.
-An \emph{expected approximation ratio} $\alpha$ means $\expt{\cost_{V_{t}}(\cls{C})}\le\alpha\OPT_t$.
-We write $ \cost_{t}(\cls{C}) $ instead of $ \cost_{V_{t}}(\cls{C}) $ for when $ V_t $ is clear from context.
-
-\tienlong{Label query and co-cluster query}
 % paragraph Fully Dynamic Setting (end)
 
 \paragraph{Online with Recourse Setting.}\label{par:online_with_recourse_setting_} % (fold)
@@ -71,21 +62,20 @@ As arrived vertices are never deleted, there are at most $ n $ updates.
 Upon arrival, a vertex reveals all its labels in the input \clusterings.
 
 At each update time $ t $, the algorithm maintains a \clustering solution $ \outcls{t} $, using the label-based representation.
-The recourse of a vertex $ v $, $ \recourse{v} $, that arrive at time $ t $ is the number of times its label changes between two consecutive update times.
+The recourse of a vertex $ v $, $ \recourse{v} $, that arrives at time $ t $ is the number of times its label changes between two consecutive update times.
 That is $ \recourse{v} = \sum_{t' > t} \idc{\outcls{t'}(v) \neq \outcls{t'-1}(v)} $.
 % paragraph Online with Recourse Setting. (end)
 
-\paragraph{Oblivious vs Adaptive Adversary.}\label{par:oblivious_vs_adaptive_adversaty} % (fold)
-We distinguish between two types of adversaries: oblivious and adaptive.
-For each input instance, an \emph{oblivious adversary} fixes the entire sequence of updates (unknown to the algorithm) in advance.
-In contrast, an \emph{adaptive adversary} can choose the next update based on the algorithm's previous outputs.
-We refer to the sequence of vertex updates (insertions and deletions) made by an oblivious or adaptive adversary as an oblivious or adaptive sequence of updates, respectively.
-% paragraph Oblivious vs Adaptive Adversaty (end)
+In both the fully dynamic and online-with-recourse settings, we consider an \emph{oblivious adversary} that fixes the entire sequence of updates (unknown to the algorithm) in advance.
+
+At each update time $ t $, an \emph{active set} $ V_t \subseteq V $ is the set of vertices that have arrived by time $ t $ and have not subsequently been deleted.
+We denote by $ \OPT_t $ the optimal cost of the consensus clustering problem on the input \clusterings restricted to $ V_t $.
+We write the cost of a \clustering $ \cls{C} $ as $ \cost_{t}(\cls{C}) $ instead of $ \cost_{V_{t}}(\cls{C}) $ for when $ V_t $ is clear from context.
 
 % subsection Online and Dynamic Settings (end)
 
 
-
+\iffalse
 \paragraph{Exact majority clustering.}
 \label{par:exact-majority-clustering}
 On an insertion-only stream, let
@@ -107,8 +97,8 @@ all earlier labels while $\summweight{t}<1/2$, even if the
 minimum-cost input chosen to represent the clustering changes.
 The same argument applies to any fixed multiset of sampled inputs,
 with its own pair weights and cost.
-
-\subsection{Computing and Maintaining distances between two \clusterings.}\label{subsec:computing_and_maintaining_distances_between_two_clusterings} % (fold)
+\fi
+\subsection{Computing and Maintaining Distances Between Two \clusterings.}\label{subsec:computing_and_maintaining_distances_between_two_clusterings} % (fold)
 
 Let $ \cls{C} $ and $ \cls{P} $ be two \clusterings of the vertex set $ V $.
 Their distance $ \dist{\cls{C},\cls{P}} $ can be computed in expected $ O(n) $ time, and maintained in $ O(1) $ expected amortized time per vertex insertion, vertex deletion, or change to one vertex's label in either \clustering.
@@ -130,7 +120,7 @@ This relation enables us to compute and maintain the distance between two \clust
     Let $ \cls{C} $ and $ \cls{P} $ be two \clusterings of the vertex set $ V $.
     \begin{enumerate}
         \item On $ \card{V} = n $ vertices, $ \dist{\cls{C},\cls{P}} $ can be computed in $ O(n) $ expected time.
-        \item Let $ V_{t} $ be the set of active vertices of $ V $ at a time $ t $, the distance $ \dist{\cls{C}_{|V_{t}}, \cls{P}_{|V_{t}}} $ can be maintained in $ O(1) $ expected amortized time per vertex insertion, vertex deletion, or change to one vertex's label in either \clustering.
+        \item Let $ V_{t} $ be the set of active vertices of $ V $ at time $ t $; the distance $ \dist{\cls{C}_{|V_{t}}, \cls{P}_{|V_{t}}} $ can be maintained in $ O(1) $ expected amortized time per vertex insertion, vertex deletion, or change to one vertex's label in either \clustering.
     \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -155,7 +145,7 @@ This relation enables us to compute and maintain the distance between two \clust
 
 \subsection{Local-vs-Global Arguments}
 \label{subsec:local.global}
-We present technical lemmas demonstrating the relation between the cost of a \clustering on the entire input set (global) and the cost of a \clustering on a constant size sampled subset of the input set (local).
+We present technical lemmas demonstrating the relation between the cost of a \clustering on the entire input set (global) and the cost of a \clustering on a constant-size sampled subset of the input set (local).
 This connection enables us to focus on designing and analyzing consensus clustering algorithms for input instances containing only $ k $ \clusterings, for any constant $ k $.
 
 Throughout this section, let $ \sampleSet $ be a multiset of $ k $ input \clusterings sampled independently and uniformly with replacement from $ \{ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} \} $.
@@ -177,7 +167,7 @@ For any $\delta>0$ and any subset $W\subseteq V$, define
 \]
 In particular, $R(W)\le R(W')$ whenever $W\subseteq W'$.
 
-The following lemma bounds  error in the estimated cost difference between two \clusterings.
+The following lemma bounds the error in the estimated cost difference between two \clusterings.
 \begin{lemma}\label{lem:sample-difference}
     For any subset $ W\subseteq V $ and any two \clusterings $ \cls{C} $ and $ \cls{F} $ of $ V $, we have
     \begin{align}
@@ -266,7 +256,7 @@ The next lemma gives a reduction from consensus clustering with an arbitrary num
     Hence, the expected running time of the algorithm is $ O(k+\runtime{n,k}[\localAlg]) $.
 \end{proof}
 
-\tienlong{Need to bring back the derandomization lemma, it will be needed for the online algorithm}
+\tienlong{Need to bring back the derandomization lemma; it will be needed for the online algorithm}
 
 \paragraph{Boosting.}\label{par:boosting} % (fold)
 We present standard techniques to amplify an expected approximation guarantee into one that holds with constant probability, at the cost of a small additive loss in the approximation ratio.
@@ -284,7 +274,7 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
 \begin{proof}
     Set $ \delta=\min\{\alpha/6,1/12\} $ and $ T=\lceil(3/\delta)\ln(6)\rceil $.
 
-    The algorithm $ \globalAlg_{2/3} $ samples an evaluation set $ \evaluationSet $ of $ \card{\evaluationSet}=\lceil 2\delta^{-2}\ln(12T^2)\rceil $ input \clusterings uniformly with replacement.
+    Consider the following algorithm $ \globalAlg_{2/3} $: sample an evaluation set $ \evaluationSet $ of $ \card{\evaluationSet}=\lceil 2\delta^{-2}\ln(12T^2)\rceil $ input \clusterings uniformly with replacement.
     Run $ \globalAlg $ independently $ T=\lceil(3/\delta)\ln(6)\rceil $ times, with each run producing a \emph{candidate} \clustering $ \cls{C} $.
     For each candidate $ \cls{C} $, compute its estimated cost
     \begin{align}
@@ -295,7 +285,7 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
     \noindent\textbf{Approximation Ratio.} We show that $ \cost(\outcls)\leq(\approxFactor{1}+\alpha)\OPT $ with probability at least $ 2/3 $.
 
     For a candidate $ \cls{C} $ produced by one run, the assumption gives $ \expt{\cost(\cls{C})}\leq\approxFactor{1}\OPT $.
-    If $ \OPT=0 $, nonnegativity implies that every candidate, and hence the output, has cost zero almost surely.
+    If $ \OPT=0 $, then since $ \cost(\cls{C}) $ is non-negative, it implies that $ \cost(\cls{C})=0 $ with probability $ 1 $.
     Assume henceforth that $ \OPT>0 $.
     By Markov's inequality, $ \Pr\!\left[\cost(\cls{C})>(\approxFactor{1}+\delta)\OPT\right] \leq \frac{\approxFactor{1}}{\approxFactor{1}+\delta} = 1-\frac{\delta}{\approxFactor{1}+\delta} \leq 1-\frac{\delta}{3} $.
     By independence, the probability that all $ T $ candidates satisfy $ \cost(\cls{C}) > (\approxFactor{1} + \delta)\OPT $ is at most $ (1-\delta/3)^T\leq e^{-\delta T/3}\le 1/6 $.
@@ -330,8 +320,6 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
 \end{proof}
 
 \tienlong{Add remark to the above lemma, about it can also be boosted}
-
-\tienlong{Remember to update these lemma in offline, online, and dynamic}
 
 The preceding rule is sufficient with constant success probability. The next
 lemma gives the full dependence on the offline failure probability using a linear number

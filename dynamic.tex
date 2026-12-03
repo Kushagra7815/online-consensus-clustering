@@ -3,44 +3,36 @@ In this section, we consider the fully dynamic setting and show the following th
 \label{sec:dyn-band}
 \DynamicMain*
 
-We present the algorithm and analysis for oblivious adversaries in~\cref{sub:oblivious.adversary} and for adaptive adversaries in Section~\ref{sec:adaptive.adversary}. 
-
 Throughout, we use $ V_t $ to denote the active set at time $ t $.
-\subsection{Oblivious Adversary}\label{sub:oblivious.adversary} % (fold)
-In this section, we prove the following lemma, which implies~\cref{thm:dyn-band} for oblivious adversaries.
-\begin{lemma}\label{lem:dynamic.oblivious}
-    For any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, there exists a randomized consensus clustering algorithm maintaining a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
-    Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$, and its expected space is $O_\varepsilon((n+1)\log^2((\nupdate+2)/\zeta))$ on $n$ active \tienlong{current?} vertices.
-
-    The algorithm answer label and same-cluster queries in worst-case $O(1)$ time.
-\end{lemma}
 
 As in the offline setting, the local-to-global arguments in~\cref{subsec:local.global} reduce the problem to maintaining a \clustering for a constant number of input \clusterings.
+Let $ k $ be an odd constant.
+In our following key lemma, we consider consensus clustering instances with $ k $ input \clusterings and an evaluation multiset $ \evaluationSet $ of \clusterings, all defined on the same vertex set $ V $.
 
 \begin{lemma}\label{lem:oblivious.dynamic.small.input}
     Let $ k $ be an odd constant.
-    Given a consensus clustering instance with $ k $ input \clusterings, an evaluation multiset $ \evaluationSet $, and a tolerance $ 0<\tol\leq 1/8 $, there exists a randomized fully dynamic algorithm that maintains a \clustering $ \outcls{t} $ under an oblivious sequence of vertex insertions and deletions with the following guarantees.
+    There exists a randomized fully dynamic algorithm that, given a consensus clustering instance with $ k $ input \clusterings, an evaluation multiset $ \evaluationSet $, and $ 0<\tol\leq 1/8 $, under an oblivious sequence of vertex insertions and deletions:
     \begin{itemize}
-        \item At each fixed update $ t $, the algorithm maintains a \clustering of expected cost $ \expt{\cost_t(\outcls{t})}\leq(601/500+\tol)\OPT_t $.
-        \item The algorithm changes $ O_{k,\tol}(t) $ cluster labels in total through the first $ t $ updates and answers label and same-cluster queries in worst-case $ O(1) $ time.
-        \item The algorithm also maintains the distance from $ \outcls{t} $ to each \clustering in $ \evaluationSet $ on the active set, using $ O_{k,\tol}(1+\card{\evaluationSet}) $ expected amortized time per update and $ O_{k,\tol}((n+1)(1+\card{\evaluationSet})) $ expected space on $ n $ active vertices.
+        \item At each update time $ t $, maintains a \clustering $ \outcls $ satisfying $ \expt{\cost_t(\outcls)}\leq(601/500+\tol)\OPT_t $ together with the distances $ \dist{\outcls,\cls{P}} $ for every $ \cls{P}\in\evaluationSet $.
+        \item Uses $ O_{k,\tol}(1+\card{\evaluationSet}) $ expected amortized time per update, and answers label and same-cluster queries in worst-case $ O(1) $ time.
     \end{itemize}
 \end{lemma}
+
 We refer to the algorithm in~\cref{lem:oblivious.dynamic.small.input} as $ \ObsDynSampleSolve $.
 % On a vertex set $ V $ and $ k $ \clusterings $ \cls{C}_1, \cls{C}_2, \dots, \cls{C}_{k} $, at each update, $ \ObsDynSampleSolve(\{ \cls{C}_{1}, \cls{C}_{2}, \dots, \cls{C}_{k} \}, \evaluationSet) $ maintains a \clustering $ \outcls{} $ of $ V $ and the distances from $ \outcls{} $ to each \clustering in $ \evaluationSet $.
-We prove~\cref{lem:dynamic.oblivious} assuming~\cref{lem:oblivious.dynamic.small.input}.
+We prove~\cref{thm:dyn-band} assuming~\cref{lem:oblivious.dynamic.small.input}.
 We assume that the number of updates $ \nupdate $ is known in advance, and we discuss how to remove this assumption in~\cref{rem:dynamic.nupdate.unknown}.
 
 \NewDocumentCommand{\trialIdxSet}{g}{%
     \mathcal{T}\IfValueT{#1}{_{#1}}%
 } %
-\begin{proof}[Proof of~\cref{lem:dynamic.oblivious}]
+\begin{proof}[Proof of~\cref{thm:dyn-band}]
     Denote the input instance by $ m $ \clusterings $ \inpcls{1}, \inpcls{2}, \dots, \inpcls{m} $ over the vertex set $ V $.
     Fix an oblivious sequence of at most $ \nupdate $ updates, where $ \nupdate\geq 1 $, and set $ \tol=\varepsilon/8 $ for $ 0<\varepsilon<1 $.
     Let $ k $ be the least odd integer at least $ 25/\tol^2 $, set $ \delta=\tol/8 $, $ T=\left\lceil\frac{3}{\delta}\ln\frac{2\nupdate}{\zeta}\right\rceil, \card{\evaluationSet}=\left\lceil\frac{2}{\delta^2}\ln\frac{4\nupdate T^2}{\zeta}\right\rceil $.
 
     Consider the following~\cref{alg:oblivious.dynamic}: at initialization, sample $ T $ independent multisets $ \trialIdxSet{1}, \trialIdxSet{2}, \cdots, \trialIdxSet{T} $ of $ k $ indices of input \clusterings each, and a separate evaluation multiset $ \evaluationSet $ of $ \card{\evaluationSet} $ indices of input \clusterings.
-    Each sample is drawn uniformly with replacement from $ \{ 1,2,\dots , m \} $.
+    Each sample is drawn uniformly with replacement from $ \{ 1,2,\dots, m \} $.
     For each multiset $ \trialIdxSet{i} $, maintain a \clustering $ \outcls{i} $ by running $ \ObsDynSampleSolve $ on $ \trialIdxSet{i} $ and $ \evaluationSet $ through the updates.
     After each update, the solution to the whole input instance, restricted to the active set, is the candidate $ \outcls{i} $ with the smallest cost to $ \evaluationSet $.
 
@@ -78,9 +70,8 @@ We assume that the number of updates $ \nupdate $ is known in advance, and we di
     A union bound over the updates gives this ratio simultaneously with probability at least $ 1-\zeta $.
     Since $ \delta=\tol/8 $ and $ \tol=\varepsilon/8 $, we have $ \gamma+6\delta\leq 601/500+8\tol=601/500+\varepsilon<1.21+\varepsilon $.
 
-    \noindent\textbf{Update time, space, and queries.}
+    \noindent\textbf{Update time and queries.}
     By~\cref{lem:oblivious.dynamic.small.input}, maintaining all $ T $ copies takes $ O_{k,\tol}(T(1+\card{\evaluationSet})) $ expected amortized time per update, and scanning their estimated costs takes $ O(T) $ additional time.
-    The copies use $ O_{k,\tol}((n+1)T(1+\card{\evaluationSet})) $ expected space on $ n $ active vertices.
     Since both $ T $ and $ \card{\evaluationSet} $ are $ O_{\varepsilon}(\log((\nupdate+2)/\zeta)) $, these bounds give the claimed update time and space.
     Each query uses the selected copy and takes worst-case $ O(1) $ time.
 \end{proof}
@@ -94,7 +85,7 @@ We assume that the number of updates $ \nupdate $ is known in advance, and we di
   At each fixed update, a single trial achieves an expected approximation ratio of $ 1.21+\varepsilon $ and takes $ O_{\varepsilon}(1) $ expected amortized time per update.
 \end{remark}
 
-The rest of this section is devoted to presenting and analyzing $ \ObsDynSampleSolve $.
+The rest of this section presents and analyzes $ \ObsDynSampleSolve $.
 The input to $ \ObsDynSampleSolve $ is $ k $ \clusterings and an evaluation $ \evaluationSet $ of \clusterings over the vertex set $ V $.
 We denote the $ k $ \clusterings by $ \inpcls{1},\inpcls{2},\ldots,\inpcls{k} $.
 These \clusterings are not known in advance, but are revealed one vertex at a time through insertions and deletions.
@@ -132,7 +123,7 @@ $ \ObsDynSampleSolve $ uses dictionaries to look up input-cluster records by the
     For each label vector $ \clslabel=(\clslabel_1,\ldots,\clslabel_k) $ attained by an active vertex, the \atom set $ \atomSet{\clslabel} $ consists of all active vertices with that vector.
     Its record stores a doubly linked list of these vertices, its size $ \atomSetSize{\clslabel} $, its size estimate $ \est{\atomSetSize}_{\clslabel} $, and whether it is selected.
     The largest size of an input cluster containing this set is $ s_{\clslabel}=\max_{i\in[k]}\inpclsSz{i,\clslabel_i}{t} $, and we obtain its estimate $ \est{s}_{\clslabel} $ by taking the maximum of the corresponding $ k $ stored estimates.
-    Each input-cluster record has a single field for a pointer to an \atom{}-set record.
+    Each input-cluster record has a single field that points to an \atom{}-set record.
     This pointer identifies the selected \atom set contained in the cluster and is null if the cluster contains no selected set.
     The selection inequality gives $ s_{\clslabel}\leq(1+\lambda)^2(1+\theta)\atomSetSize{\clslabel}<2\atomSetSize{\clslabel} $, so each selected set occupies more than half of every input cluster containing it.
 
@@ -151,7 +142,7 @@ $ \ObsDynSampleSolve $ uses dictionaries to look up input-cluster records by the
 On insertion or deletion of a vertex $ v $, only its $ k $ input clusters and its own \atom set change size.
 We first update these sizes and determine which stored estimates must be refreshed.
 The refreshed estimates identify the \atom sets whose selection or group index may change.
-We then update the \atom clusters, move vertices into or out of the affected groups, and rebuild a group only when sufficiently many vertices have entered or left it.
+We then update the \atom clusters, move vertices into or out of affected groups, and rebuild a group only when sufficiently many vertices have entered or left it.
 Finally, we update the estimated cost of the resulting candidate.
 
 \paragraph{Step 1. Update sizes and estimates.}
@@ -169,7 +160,7 @@ For each positive size $ z $, maintain $ \floor{\log_2 z} $ by checking whether 
 \paragraph{Step 2. Update \atom clusters and group assignments.}
 Test the selection inequality $ \est{s}_{\clslabel'}\leq(1+\theta)\est{\atomSetSize}_{\clslabel'} $ for each nonempty \atom set $ \atomSet{\clslabel'} $ contained in a cluster in $ \refreshList $ or whose own estimate changed.
 Remove a disappearing set from the selection if it was selected.
-A vertex belongs to the \atom cluster $ \atomCls{\clslabel'} $ precisely when $ \atomSet{\clslabel'} $ is selected and its vector agrees with the vertex's vector in a strict majority of the $ k $ positions.
+A vertex belongs to the \atom cluster $ \atomCls{\clslabel'} $ precisely when $ \atomSet{\clslabel'} $ is selected, and its vector agrees with the vertex's vector in a strict majority of the $ k $ positions.
 For an affected vertex outside all \atom clusters, use its own label vector $ \clslabel' $ to determine its group $ \group{b} $, where $ b=\floor{(\floor{\log_2\est{s}_{\clslabel'}}+j)/L} $.
 
 \textit{Implementation.}
@@ -218,7 +209,7 @@ The distance identity in~\cref{sec:preliminaries} therefore updates each distanc
 \end{algorithmic}
 \end{algorithm} 
 
-\subsubsection{Approximation ratio}
+\subsection{Approximation ratio}
 We prove the approximation guarantee in~\cref{lem:oblivious.dynamic.small.input}.
 Fix an update $ t $ of the oblivious sequence, and let $ \outcls{t} $ be the \clustering produced by $ \ObsDynSampleSolve $ after the update $ t $.
 It suffices to show that $ \expt{\cost_t(\outcls{t})}\leq(601/500+\tol)\OPT_t $.
@@ -249,12 +240,12 @@ It remains to bound $ \sum_b \cost_{\group{b}}(\cls{C}_b) $ between rebuilds.
     % If every accepted rebuild satisfies its cost bound on every execution, the same inequality holds without expectation after each completed adaptive update.
 \end{lemma}
 \begin{proof}
-    Fix a current group $ \group{b} $, let $ S_b $ be its vertex set at the last rebuild, and let $ H_b $ be the vertices that stayed in the group throughout.
+    Fix a current group $ \group{b} $; let $ S_b $ be its vertex set at the last rebuild, and let $ H_b $ be the vertices that stayed in the group throughout.
     At the rebuild and at the current update, every vertex in the group has input-cluster sizes at most $ D_b $, so adding it as a singleton increases the sampled cost by at most $ D_b $.
     Restricting a current optimum to $ H_b $ and adding the vertices of $ S_b\setminus H_b $ as singletons gives $ \OPT_{S_b}\leq\OPT_{\group{b}}+\card{S_b\setminus H_b}D_b $.
     The maintained \clustering restricts the rebuild output to $ H_b $ and assigns singletons to $ \group{b}\setminus H_b $.
     Each vertex of $ S_b\setminus H_b $ accounts for an exit and each vertex of $ \group{b}\setminus H_b $ for an entry, so the sum of these counts is at most $ e_b $, even if a vertex leaves and returns.
-    On an oblivious sequence the sample and shift fix these sets and the rebuild time independently of the rounding, so the rebuild guarantee gives
+    On an oblivious sequence, the sample and shift fix these sets and the rebuild time independently of the rounding, so the rebuild guarantee gives
     \begin{align}
         \expt{\cost_{\group{b}}(\cls{C}_b)}
         &\leq \alpha\OPT_{\group{b}}+(\alpha e_b+\mu\card{S_b})D_b
@@ -291,18 +282,20 @@ It remains to bound $ \sum_b \cost_{\group{b}}(\cls{C}_b) $ between rebuilds.
     Using $ \summweight\leq\OPT_t $ yields $ \expt{\cost_t(\outcls{t})}\leq(601/500+\tol)\OPT_t $.
 \end{proof}
 
-\subsubsection{Time and Space Complexity}
+\subsection{Time Complexity}
 \begin{lemma}\label{lem:dynamic-work}
-    For fixed sample size $ k $ and tolerance $ \tol $, one copy of $ \ObsDynSampleSolve $ changes $ O_{k,\tol}(t) $ vertex labels in total through the first $ t $ updates.
-    Its expected amortized update time is $ O_{k,\tol}(1+\card{\evaluationSet}) $, and its expected space on $ n $ active vertices is $ O_{k,\tol}((n+1)(1+\card{\evaluationSet})) $.
-    It answers label and same-cluster queries in worst-case $ O(1) $ time.
+    $ \ObsDynSampleSolve $ has expected amortized update time $ O_{k,\tol}(1+\card{\evaluationSet}) $, and answers label and same-cluster queries in worst-case $ O(1) $ time.
 \end{lemma}
 \begin{proof}
+    Since $ \ObsDynSampleSolve $ maintains a candidate \clustering by updating the labels of active vertices, label and same-cluster queries take worst-case $ O(1) $ time.
+
+    It remains to bound the expected amortized update time.
+
     We bound the total work of each step of~\cref{alg:oblivious.dynamic.small.input} over the first $ t $ updates.
 
     \noindent\textbf{Step 1. Update sizes and estimates.}
     Each vertex update changes $ k $ input-cluster sizes and one \atom{}-set size.
-    Updating a record and checking its estimate take expected amortized $ O_k(1) $ time, for $ O_k(t) $ total expected time.
+    Updating a record and checking its estimate takes expected amortized $ O_k(1) $ time, for $ O_k(t) $ total expected time.
 
     \noindent\textbf{Step 2. Update \atom clusters and group assignments.}
     A record with stored size $ z $ undergoes $ \Omega(\lambda z) $ unit size changes before its next refresh, whose membership scan visits $ O(z+1) $ vertices.
@@ -318,7 +311,7 @@ It remains to bound $ \sum_b \cost_{\group{b}}(\cls{C}_b) $ between rebuilds.
     When group $ \group{b} $ rebuilds, its $ e_b $ membership changes since the last rebuild satisfy $ e_b>\mu\card{S_b} $, so its current size is at most $ \card{S_b}+e_b\leq(1+1/\mu)e_b $.
     By~\cref{band:linear-seed}, the expected rebuild time is $ O_{k,\tol}(\card{\group{b}}) $, and the rebuild can change at most $ \card{\group{b}} $ vertex labels.
     Each membership change is charged to at most one rebuild of its group, so Step~3 takes $ O_{k,\tol}(t) $ total expected time.
-    Outside rebuilds only marked or updated vertices can change labels, giving $ O_{k,\tol}(t) $ label changes in total.
+    Outside rebuilds, only marked or updated vertices can change labels, giving $ O_{k,\tol}(t) $ label changes in total.
 
     \noindent\textbf{Step 4. Update the estimated cost.}
     Each insertion, deletion, or label change costs expected amortized $ O(1) $ time per evaluation \clustering by~\cref{sec:preliminaries}.
@@ -329,164 +322,157 @@ It remains to bound $ \sum_b \cost_{\group{b}}(\cls{C}_b) $ between rebuilds.
         \frac{O_k(t)+O_{k,\tol}(t)+O_{k,\tol}(t)+O_{k,\tol}(t\card{\evaluationSet})}{t}
         = O_{k,\tol}(1+\card{\evaluationSet}).
     \end{align*}
-
-    \noindent\textbf{Space and queries.}
-    The vertex, input-cluster, \atom{}-set, and group records use $ O_k(n+1) $ words, since each active vertex belongs to $ k $ input-cluster lists, one \atom set, and at most one group.
-    A rebuild uses $ O_{k,\tol}(n+1) $ working space by~\cref{band:linear-seed}, and the nonzero cluster and intersection counts use $ O(n+1) $ words per evaluation \clustering.
-    This gives $ O_{k,\tol}((n+1)(1+\card{\evaluationSet})) $ expected space.
-    A label query reads one stored vertex label, and a same-cluster query compares two such labels, each in worst-case $ O(1) $ time.
 \end{proof}
 
-% subsection Oblivious Adversary (end)
 
-\subsection{Adaptive Adversary} \label{sec:adaptive.adversary}
-In this section, we deal with an adaptive adversary, proving the following lemma.
-\begin{lemma}\label{lem:dynamic.adaptive}
-    Against an adaptive adversary issuing at most $ \nupdate $ vertex insertions and deletions, the algorithm maintains a $ (1.21+\varepsilon) $-approximation simultaneously after every update with probability one.
-    Its expected amortized update time is $ O_\varepsilon(m^2) $, and its expected space on $ n $ active vertices is $ O_\varepsilon((n+1)m^2) $.
-    It answers label and same-cluster queries in worst-case $ O(1) $ time.
-\end{lemma}
+% \subsection{Adaptive Adversary} \label{sec:adaptive.adversary}
+% In this section, we deal with an adaptive adversary, proving the following lemma.
+% \begin{lemma}\label{lem:dynamic.adaptive}
+%     Against an adaptive adversary issuing at most $ \nupdate $ vertex insertions and deletions, the algorithm maintains a $ (1.21+\varepsilon) $-approximation simultaneously after every update with probability one.
+%     Its expected amortized update time is $ O_\varepsilon(m^2) $, and its expected space on $ n $ active vertices is $ O_\varepsilon((n+1)m^2) $.
+%     It answers label and same-cluster queries in worst-case $ O(1) $ time.
+% \end{lemma}
 
-Our dynamic algorithm for an adaptive adversary follows~\cref{alg:oblivious.dynamic} for an oblivious adversary in~\cref{sub:oblivious.adversary}, with two modifications.
-\begin{itemize}
-    \item We maintain every sample in a fixed family of index sequences in which the entries of a uniformly chosen sequence are pairwise independent.
-    We select a sample using distances among the original input \clusterings, so we do not draw a separate evaluation multiset $ \evaluationSet $.
-    \item For each sample, we run $ \AdpDynSampleSolve $ in place of $ \ObsDynSampleSolve $ and maintain all shifts.
-    The two solvers differ in Step~3 (rebuilding a group) and Step~4 (maintaining the cost of a candidate).
-\end{itemize}
+% Our dynamic algorithm for an adaptive adversary follows~\cref{alg:oblivious.dynamic} for an oblivious adversary in~\cref{sub:oblivious.adversary}, with two modifications.
+% \begin{itemize}
+%     \item We maintain every sample in a fixed family of index sequences in which the entries of a uniformly chosen sequence are pairwise independent.
+%     We select a sample using distances among the original input \clusterings, so we do not draw a separate evaluation multiset $ \evaluationSet $.
+%     \item For each sample, we run $ \AdpDynSampleSolve $ in place of $ \ObsDynSampleSolve $ and maintain all shifts.
+%     The two solvers differ in Step~3 (rebuilding a group) and Step~4 (maintaining the cost of a candidate).
+% \end{itemize}
 
-Set $ \alpha=601/500 $, $ \tol=\varepsilon/8 $, $ \delta=\varepsilon/64 $, and $ \gamma=\alpha+\tol $.
-Let $ k $ be the least odd integer at least $ 4/\delta^2 $, and use the same number $ L $ of shifts as in~\cref{sub:oblivious.adversary} for this $ k $ and $ \tol $.
-Write $ \cost(X) $ for the average distance from $ X $ to all $ m $ inputs on the current active set and $ \estcost_I(X) $ for its average distance to the $ k $ inputs indexed by a sample $ I $, counting repeated indices.
-At each update, the algorithm takes the shift of minimum sampled cost within each sample and then chooses the sample of minimum score $ T_I $ defined in Step~4 below.
+% Set $ \alpha=601/500 $, $ \tol=\varepsilon/8 $, $ \delta=\varepsilon/64 $, and $ \gamma=\alpha+\tol $.
+% Let $ k $ be the least odd integer at least $ 4/\delta^2 $, and use the same number $ L $ of shifts as in~\cref{sub:oblivious.adversary} for this $ k $ and $ \tol $.
+% Write $ \cost(X) $ for the average distance from $ X $ to all $ m $ inputs on the current active set and $ \estcost_I(X) $ for its average distance to the $ k $ inputs indexed by a sample $ I $, counting repeated indices.
+% At each update, the algorithm takes the shift of minimum sampled cost within each sample and then chooses the sample of minimum score $ T_I $ defined in Step~4 below.
 
-\begin{algorithm2e}[htbp]
-    \DontPrintSemicolon
-    \caption{Fully dynamic consensus clustering against an adaptive adversary}
-    \label{alg:adaptive.dynamic}
-    Enumerate the family $ \mathcal I $ of $ (m k!)^2 $ samples from~\cref{lem:finite-lists}
+% \begin{algorithm2e}[htbp]
+%     \DontPrintSemicolon
+%     \caption{Fully dynamic consensus clustering against an adaptive adversary}
+%     \label{alg:adaptive.dynamic}
+%     Enumerate the family $ \mathcal I $ of $ (m k!)^2 $ samples from~\cref{lem:finite-lists}
 
-    \ForEach{update $ t $}{
-        Update the pairwise distances among the $ m $ inputs on $ V_t $ and choose an input $ A $ minimizing $ \cost(A) $
+%     \ForEach{update $ t $}{
+%         Update the pairwise distances among the $ m $ inputs on $ V_t $ and choose an input $ A $ minimizing $ \cost(A) $
 
-        \ForEach{sample $ I\in\mathcal I $}{
-            Maintain $ C_I $ via $ \AdpDynSampleSolve{I} $, taking the candidate of minimum sampled cost over all $ L $ shifts
+%         \ForEach{sample $ I\in\mathcal I $}{
+%             Maintain $ C_I $ via $ \AdpDynSampleSolve{I} $, taking the candidate of minimum sampled cost over all $ L $ shifts
 
-            Compute the score $ T_I $ from $ A $ and the input distances
-        }
-        Choose $ I^\star\in\arg\min_{I\in\mathcal I}T_I $ and set $ \outcls{t}\gets C_{I^\star} $ \tcp*{the solution at time $ t $}
-    }
-\end{algorithm2e}
+%             Compute the score $ T_I $ from $ A $ and the input distances
+%         }
+%         Choose $ I^\star\in\arg\min_{I\in\mathcal I}T_I $ and set $ \outcls{t}\gets C_{I^\star} $ \tcp*{the solution at time $ t $}
+%     }
+% \end{algorithm2e}
 
-For each sample $ I $, all shifts of $ \AdpDynSampleSolve $ share the size estimates and selected \atom sets from Steps~1 and~2 of $ \ObsDynSampleSolve $.
-The two modified steps are as follows.
+% For each sample $ I $, all shifts of $ \AdpDynSampleSolve $ share the size estimates and selected \atom sets from Steps~1 and~2 of $ \ObsDynSampleSolve $.
+% The two modified steps are as follows.
 
-\noindent\textbf{Step 3. Rebuild a group.}
-For each shift, use the same group assignments, singleton labels for entering vertices, and rebuild condition $ e_b>\mu\card{S_b} $ as in the oblivious algorithm.
-When a nonempty group $ S=\group{b} $ rebuilds, let $ s=\card{S} $ and $ D=\min\{D_b,s\} $.
-Run the packing step of $ \BandSeed $ at accuracy $ \mu/2 $ and let $ P $ be the cost of the singleton partition minus the internal weight of the computed packing, using the reduced pair weights of~\cref{lem:band-packing}.
-Keep the resulting fractional solution fixed and repeat its rounding independently until the candidate has exact average cost on the $ k $ sampled inputs restricted to $ S $ at most $ \alpha P+\mu sD/2 $.
-Use the first accepted candidate as $ \cls{C}_b $ and reset the rebuild counter.
+% \noindent\textbf{Step 3. Rebuild a group.}
+% For each shift, use the same group assignments, singleton labels for entering vertices, and rebuild condition $ e_b>\mu\card{S_b} $ as in the oblivious algorithm.
+% When a nonempty group $ S=\group{b} $ rebuilds, let $ s=\card{S} $ and $ D=\min\{D_b,s\} $.
+% Run the packing step of $ \BandSeed $ at accuracy $ \mu/2 $ and let $ P $ be the cost of the singleton partition minus the internal weight of the computed packing, using the reduced pair weights of~\cref{lem:band-packing}.
+% Keep the resulting fractional solution fixed and repeat its rounding independently until the candidate has exact average cost on the $ k $ sampled inputs restricted to $ S $ at most $ \alpha P+\mu sD/2 $.
+% Use the first accepted candidate as $ \cls{C}_b $ and reset the rebuild counter.
 
-\noindent\textbf{Step 4. Maintain costs and select the output.}
-For each shift, maintain its candidate's distance to each of the $ k $ sampled inputs using the cluster and intersection counts from~\cref{sec:preliminaries}.
-Update these counts for the vertex insertion or deletion and for every changed label, then take the candidate $ C_I $ of minimum average distance over the shifts.
-To select among the $ C_I $, the outer algorithm maintains the table $ d_{ij}=\dist{\inpcls{i},\inpcls{j}} $ on $ V_t $ and its row averages $ \cost(\inpcls{i}) $.
-Let $ A $ be an input of minimum row average and let $ M $ be the uniform distribution on all input indices.
-Identify $ I $ with the distribution obtained by choosing a position uniformly in its sequence.
-For distributions $ X,Y $ on input indices, write $ D(X,Y) $ for the expected table entry $ d_{ij} $ when $ i $ and $ j $ are drawn independently from $ X $ and $ Y $, respectively.
-Compute
-\begin{align}
-    b_I &= \estcost_I(A)-\cost(A), \qquad
-    z_I = D(I,M)-\tfrac12 D(I,I)-\tfrac12 D(M,M), \nonumber\\
-    T_I &= (\gamma-1)b_I+(\gamma+1)z_I/\delta. \nonumber
-\end{align}
-Return $ C_I $ for a sample minimizing $ T_I $, using fixed rules to break ties.
+% \noindent\textbf{Step 4. Maintain costs and select the output.}
+% For each shift, maintain its candidate's distance to each of the $ k $ sampled inputs using the cluster and intersection counts from~\cref{sec:preliminaries}.
+% Update these counts for the vertex insertion or deletion and for every changed label, then take the candidate $ C_I $ of minimum average distance over the shifts.
+% To select among the $ C_I $, the outer algorithm maintains the table $ d_{ij}=\dist{\inpcls{i},\inpcls{j}} $ on $ V_t $ and its row averages $ \cost(\inpcls{i}) $.
+% Let $ A $ be an input of minimum row average and let $ M $ be the uniform distribution on all input indices.
+% Identify $ I $ with the distribution obtained by choosing a position uniformly in its sequence.
+% For distributions $ X,Y $ on input indices, write $ D(X,Y) $ for the expected table entry $ d_{ij} $ when $ i $ and $ j $ are drawn independently from $ X $ and $ Y $, respectively.
+% Compute
+% \begin{align}
+%     b_I &= \estcost_I(A)-\cost(A), \qquad
+%     z_I = D(I,M)-\tfrac12 D(I,I)-\tfrac12 D(M,M), \nonumber\\
+%     T_I &= (\gamma-1)b_I+(\gamma+1)z_I/\delta. \nonumber
+% \end{align}
+% Return $ C_I $ for a sample minimizing $ T_I $, using fixed rules to break ties.
 
-\subsubsection{Approximation Ratio}
-We prove that after every completed update, the selected candidate has cost at most $ (1.21+\varepsilon)\OPT $ on the active set, for every realized update history.
+% \subsubsection{Approximation Ratio}
+% We prove that after every completed update, the selected candidate has cost at most $ (1.21+\varepsilon)\OPT $ on the active set, for every realized update history.
 
-First consider a rebuild on $ S $ and let $ \OPT_S $ be the optimum sampled cost on $ S $.
-By~\cref{lem:band-packing}, the fractional cost is at most $ P $ and $ P\leq\OPT_S+\mu sD/(2\alpha) $.
-Also $ 0\leq P\leq sD/2 $, since the packing has nonnegative weight and each vertex shares an input cluster with at most $ D-1 $ other vertices in each sampled input.
-Thus every accepted candidate has cost at most $ \alpha\OPT_S+\mu sD $.
-Since $ D\leq D_b $, the pointwise part of~\cref{lem:dynamic-band} bounds the cost within groups for every sample and shift on this history.
-For each sample $ I $, all $ L $ shifts share the current inputs, size estimates, and selected \atom sets.
-We can therefore apply the same three-cost bound from~\cref{lem:combine-bands} by averaging over these shifts on the realized instance.
-The cheapest shift costs at most this average, so for every full-instance optimum $ F $,
-\begin{align}
-    \estcost_I(C_I)\leq\gamma\min_X\estcost_I(X)\leq\gamma\estcost_I(F). \nonumber
-\end{align}
+% First consider a rebuild on $ S $ and let $ \OPT_S $ be the optimum sampled cost on $ S $.
+% By~\cref{lem:band-packing}, the fractional cost is at most $ P $ and $ P\leq\OPT_S+\mu sD/(2\alpha) $.
+% Also $ 0\leq P\leq sD/2 $, since the packing has nonnegative weight and each vertex shares an input cluster with at most $ D-1 $ other vertices in each sampled input.
+% Thus every accepted candidate has cost at most $ \alpha\OPT_S+\mu sD $.
+% Since $ D\leq D_b $, the pointwise part of~\cref{lem:dynamic-band} bounds the cost within groups for every sample and shift on this history.
+% For each sample $ I $, all $ L $ shifts share the current inputs, size estimates, and selected \atom sets.
+% We can therefore apply the same three-cost bound from~\cref{lem:combine-bands} by averaging over these shifts on the realized instance.
+% The cheapest shift costs at most this average, so for every full-instance optimum $ F $,
+% \begin{align}
+%     \estcost_I(C_I)\leq\gamma\min_X\estcost_I(X)\leq\gamma\estcost_I(F). \nonumber
+% \end{align}
 
-It remains to show why minimizing $ T_I $ gives a guarantee on all $ m $ inputs.
-Fix the current instance and let $ p_e $ and $ p_{I,e} $ be the fractions of all inputs and of the sampled inputs, respectively, that separate the active pair $ e $.
-The contribution of $ e $ to $ D(I,M) $ is $ p_{I,e}(1-p_e)+(1-p_{I,e})p_e $.
-Subtracting its contributions to $ \tfrac12 D(I,I) $ and $ \tfrac12 D(M,M) $ leaves $ (p_{I,e}-p_e)^2 $, so $ z_I=\sum_e(p_{I,e}-p_e)^2 $.
-When $ I $ ranges uniformly over the enumerated family, uniform marginals give $ \mathbb E_I[b_I]=0 $, and pairwise independence gives
-\begin{align}
-    \mathbb E_I[z_I]
-    =\frac{1}{k}\sum_e p_e(1-p_e)
-    \leq\frac{1}{k}\sum_e\min\{p_e,1-p_e\}
-    \leq\frac{\OPT}{k}. \nonumber
-\end{align}
-The minimum score is therefore at most the family average, giving $ T_{I^\star}\leq(\gamma+1)\OPT/(k\delta) $.
+% It remains to show why minimizing $ T_I $ gives a guarantee on all $ m $ inputs.
+% Fix the current instance and let $ p_e $ and $ p_{I,e} $ be the fractions of all inputs and of the sampled inputs, respectively, that separate the active pair $ e $.
+% The contribution of $ e $ to $ D(I,M) $ is $ p_{I,e}(1-p_e)+(1-p_{I,e})p_e $.
+% Subtracting its contributions to $ \tfrac12 D(I,I) $ and $ \tfrac12 D(M,M) $ leaves $ (p_{I,e}-p_e)^2 $, so $ z_I=\sum_e(p_{I,e}-p_e)^2 $.
+% When $ I $ ranges uniformly over the enumerated family, uniform marginals give $ \mathbb E_I[b_I]=0 $, and pairwise independence gives
+% \begin{align}
+%     \mathbb E_I[z_I]
+%     =\frac{1}{k}\sum_e p_e(1-p_e)
+%     \leq\frac{1}{k}\sum_e\min\{p_e,1-p_e\}
+%     \leq\frac{\OPT}{k}. \nonumber
+% \end{align}
+% The minimum score is therefore at most the family average, giving $ T_{I^\star}\leq(\gamma+1)\OPT/(k\delta) $.
 
-Write $ I=I^\star $ and $ C=C_I $.
-For any \clustering $ X $, \cref{lem:sample-difference} applied to $ X $ and $ A $, together with $ (2|v|-\delta)_+\leq v^2/\delta $, gives
-\begin{align}
-    \big|(\estcost_I-\cost)(X)-b_I\big|
-    \leq\delta\dist{X,A}+z_I/\delta. \nonumber
-\end{align}
-Apply this bound first to $ C $ and then to $ F $, using $ \estcost_I(C)\leq\gamma\estcost_I(F) $, to obtain
-\begin{align}
-    \cost(C)\leq\gamma\OPT+\delta\bigl(\dist{C,A}+\gamma\dist{F,A}\bigr)+T_I. \nonumber
-\end{align}
-By the triangle inequality, $ \dist{X,A}\leq\cost(X)+\cost(A) $ for any $ X $.
-Moreover, $ \cost(A)\leq D(M,M)\leq 2\OPT $, where the second inequality follows by applying the triangle inequality through $ F $ and averaging over input pairs.
-Substituting these bounds and the bound on $ T_I $ gives
-\begin{align}
-    (1-\delta)\cost(C)
-    \leq \left(\gamma+(3\gamma+2)\delta+\frac{\gamma+1}{k\delta}\right)\OPT. \nonumber
-\end{align}
-Since $ \gamma\leq 2 $, $ k\delta^2\geq4 $, and $ \delta\leq1/64 $, this yields $ \cost(C)\leq(\gamma+12\delta)\OPT\leq(1.21+\varepsilon)\OPT $, including when $ \OPT=0 $.
+% Write $ I=I^\star $ and $ C=C_I $.
+% For any \clustering $ X $, \cref{lem:sample-difference} applied to $ X $ and $ A $, together with $ (2|v|-\delta)_+\leq v^2/\delta $, gives
+% \begin{align}
+%     \big|(\estcost_I-\cost)(X)-b_I\big|
+%     \leq\delta\dist{X,A}+z_I/\delta. \nonumber
+% \end{align}
+% Apply this bound first to $ C $ and then to $ F $, using $ \estcost_I(C)\leq\gamma\estcost_I(F) $, to obtain
+% \begin{align}
+%     \cost(C)\leq\gamma\OPT+\delta\bigl(\dist{C,A}+\gamma\dist{F,A}\bigr)+T_I. \nonumber
+% \end{align}
+% By the triangle inequality, $ \dist{X,A}\leq\cost(X)+\cost(A) $ for any $ X $.
+% Moreover, $ \cost(A)\leq D(M,M)\leq 2\OPT $, where the second inequality follows by applying the triangle inequality through $ F $ and averaging over input pairs.
+% Substituting these bounds and the bound on $ T_I $ gives
+% \begin{align}
+%     (1-\delta)\cost(C)
+%     \leq \left(\gamma+(3\gamma+2)\delta+\frac{\gamma+1}{k\delta}\right)\OPT. \nonumber
+% \end{align}
+% Since $ \gamma\leq 2 $, $ k\delta^2\geq4 $, and $ \delta\leq1/64 $, this yields $ \cost(C)\leq(\gamma+12\delta)\OPT\leq(1.21+\varepsilon)\OPT $, including when $ \OPT=0 $.
 
-\subsubsection{Time and Space Complexity}
-We prove that the expected amortized update time is $ O_\varepsilon(m^2) $, the expected space on $ n $ active vertices is $ O_\varepsilon((n+1)m^2) $, and each query takes worst-case $ O(1) $ time.
-We also show that every update terminates almost surely.
+% \subsubsection{Time and Space Complexity}
+% We prove that the expected amortized update time is $ O_\varepsilon(m^2) $, the expected space on $ n $ active vertices is $ O_\varepsilon((n+1)m^2) $, and each query takes worst-case $ O(1) $ time.
+% We also show that every update terminates almost surely.
 
-At a rebuild, conditional on the history and the fixed packing weights, each fresh rounding has expected cost at most $ \alpha P $ by~\cref{lp:hybrid}.
-If $ P=0 $, the first rounding has cost zero almost surely.
-Otherwise, Markov's inequality and $ P\leq sD/2 $ give an acceptance probability of at least
-\begin{align}
-    1-\frac{\alpha P}{\alpha P+\mu sD/2}\geq\frac{\mu}{\alpha+\mu}. \nonumber
-\end{align}
-Compute $ P $ once from the packing weights and check each rounding's exact sampled cost using cluster sizes and intersection counts on $ S $.
-The packing step and each rounding and cost check take $ O_{k,\mu}(s) $ expected time by~\cref{band:linear-seed} and~\cref{sec:preliminaries}.
-The conditional expected number of attempts is at most $ (\alpha+\mu)/\mu $, so a rebuild takes $ O_{k,\mu}(s) $ expected time and terminates almost surely.
-Each update has finitely many rebuilds and the stream has at most $ \nupdate $ updates, so all updates terminate almost surely.
-Together with the approximation bound for every completed update, this proves the simultaneous probability-one guarantee.
+% At a rebuild, conditional on the history and the fixed packing weights, each fresh rounding has expected cost at most $ \alpha P $ by~\cref{lp:hybrid}.
+% If $ P=0 $, the first rounding has cost zero almost surely.
+% Otherwise, Markov's inequality and $ P\leq sD/2 $ give an acceptance probability of at least
+% \begin{align}
+%     1-\frac{\alpha P}{\alpha P+\mu sD/2}\geq\frac{\mu}{\alpha+\mu}. \nonumber
+% \end{align}
+% Compute $ P $ once from the packing weights and check each rounding's exact sampled cost using cluster sizes and intersection counts on $ S $.
+% The packing step and each rounding and cost check take $ O_{k,\mu}(s) $ expected time by~\cref{band:linear-seed} and~\cref{sec:preliminaries}.
+% The conditional expected number of attempts is at most $ (\alpha+\mu)/\mu $, so a rebuild takes $ O_{k,\mu}(s) $ expected time and terminates almost surely.
+% Each update has finitely many rebuilds and the stream has at most $ \nupdate $ updates, so all updates terminate almost surely.
+% Together with the approximation bound for every completed update, this proves the simultaneous probability-one guarantee.
 
-For a fixed sample and shift, the analysis of~\cref{lem:dynamic-work} applies with one maintained distance for each of the $ k $ sampled inputs and the expected linear rebuild time shown above.
-Since $ k $ and $ L $ depend only on $ \varepsilon $, maintaining all shifts and finding the cheapest one costs $ O_\varepsilon(1) $ expected amortized time per sample and uses $ O_\varepsilon(n+1) $ expected space.
-Updating the $ m^2 $ input distances, their row averages, and the overall average $ D(M,M) $ takes $ O(m^2) $ expected amortized time and $ O((n+1)m^2) $ space by~\cref{sec:preliminaries}.
-From this table, $ D(I,M) $ is the average of $ k $ row averages and $ D(I,I) $ is the average of $ k^2 $ entries.
-Thus each score takes $ O(k^2) $ time even when the minimizing input $ A $ changes.
-There are $ (m k!)^2 $ samples, whose enumeration and initialization can be charged to the first update.
-Summing over samples gives the claimed update time and space.
-A query follows the stored pointer to the selected sample and shift and reads one or two vertex labels in worst-case $ O(1) $ time.
+% For a fixed sample and shift, the analysis of~\cref{lem:dynamic-work} applies with one maintained distance for each of the $ k $ sampled inputs and the expected linear rebuild time shown above.
+% Since $ k $ and $ L $ depend only on $ \varepsilon $, maintaining all shifts and finding the cheapest one costs $ O_\varepsilon(1) $ expected amortized time per sample and uses $ O_\varepsilon(n+1) $ expected space.
+% Updating the $ m^2 $ input distances, their row averages, and the overall average $ D(M,M) $ takes $ O(m^2) $ expected amortized time and $ O((n+1)m^2) $ space by~\cref{sec:preliminaries}.
+% From this table, $ D(I,M) $ is the average of $ k $ row averages and $ D(I,I) $ is the average of $ k^2 $ entries.
+% Thus each score takes $ O(k^2) $ time even when the minimizing input $ A $ changes.
+% There are $ (m k!)^2 $ samples, whose enumeration and initialization can be charged to the first update.
+% Summing over samples gives the claimed update time and space.
+% A query follows the stored pointer to the selected sample and shift and reads one or two vertex labels in worst-case $ O(1) $ time.
 
-Use private hash randomness independent of all rounding choices, process vertices in insertion order, and break ties by fixed rules.
-The published answers are then independent of the hash layout, so an adversary observing those answers preserves the expected amortized dictionary bounds.
+% Use private hash randomness independent of all rounding choices, process vertices in insertion order, and break ties by fixed rules.
+% The published answers are then independent of the hash layout, so an adversary observing those answers preserves the expected amortized dictionary bounds.
 
-For completeness, the following construction gives the fixed sample family used in~\cref{alg:adaptive.dynamic}.
-\begin{lemma}\label{lem:finite-lists}
-    For positive integers $ m $ and $ k $, one can enumerate $ (m k!)^2 $ sequences of $ k $ input indices such that a uniformly chosen sequence has pairwise independent, uniformly distributed entries in $ \{1,\ldots,m\} $.
-\end{lemma}
-
-Set $ w=k! $ and $ N=mw $.
-For each ordered pair $ a,b\in\{0,\ldots,N-1\} $, output the sequence whose entry at position $ i\in\{0,\ldots,k-1\} $ is $ 1+\floor{((a+ib)\bmod N)/w} $.
-For uniformly chosen $ a,b $, every residue $ (a+ib)\bmod N $ is uniform, so each entry is uniform.
-For $ i\ne j $, conditional on $ (a+ib)\bmod N $, the residue $ (a+jb)\bmod N $ is uniform in one congruence class modulo $ \gcd(|j-i|,N) $.
-This divisor divides $ w $, so each of the $ m $ intervals of $ w $ consecutive residues contains the same number of elements of that class.
-Thus the entry at position $ j $ remains uniform conditional on the entry at position $ i $.
-
+% For completeness, the following construction gives the fixed sample family used in~\cref{alg:adaptive.dynamic}.
+%================= Derandimization of random samples =================
+% \begin{lemma}\label{lem:finite-lists}
+%     For positive integers $ m $ and $ k $, one can enumerate $ (m k!)^2 $ sequences of $ k $ input indices such that a uniformly chosen sequence has pairwise independent, uniformly distributed entries in $ \{1,\ldots,m\} $.
+% \end{lemma}
+%
+% Set $ w=k! $ and $ N=mw $.
+% For each ordered pair $ a,b\in\{0,\ldots,N-1\} $, output the sequence whose entry at position $ i\in\{0,\ldots,k-1\} $ is $ 1+\floor{((a+ib)\bmod N)/w} $.
+% For uniformly chosen $ a,b $, every residue $ (a+ib)\bmod N $ is uniform, so each entry is uniform.
+% For $ i\ne j $, conditional on $ (a+ib)\bmod N $, the residue $ (a+jb)\bmod N $ is uniform in one congruence class modulo $ \gcd(|j-i|,N) $.
+% This divisor divides $ w $, so each of the $ m $ intervals of $ w $ consecutive residues contains the same number of elements of that class.
+% Thus the entry at position $ j $ remains uniform conditional on the entry at position $ i $.

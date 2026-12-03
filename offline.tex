@@ -21,7 +21,7 @@ in expected time \(O_{k,\tol}(n)\).
 \subsection{Offline Algorithm for a Constant Number of Inputs}
 \label{sec:size-bands}
 
-In this section, we describe the offline  algorithm for constant number of inputs. Let \(\inpcls{1},\ldots,\inpcls{k}\) be the input \clusterings on \(V\).
+In this section, we describe an offline algorithm for a constant number of inputs. Let \(\inpcls{1},\ldots,\inpcls{k}\) be the input \clusterings on \(V\).
 We use the pair weights and the lower bound \(\summweight\le\OPT\)
 from the preliminaries, with respect to these \(k\) inputs. A pair \(e\)
 is \emph{positive} if \(\weight{e}<1/2\). Each input clustering assigns a cluster label to each vertex. Let
@@ -610,7 +610,14 @@ We first verify the pair condition. Let \(y_{uv}=x_{uv}^2/(1+x_{uv})\).
         =2p_2(1-\weight{uv})^2\ge 0.
     \]
 \end{itemize}
-Appendix~\ref{app:hybrid} verifies the triangle condition.
+For the triangle condition, we have verified the following term 
+\[
+    F_{ab}+F_{ac}+F_{bc}
+    \ge p_3\bigl[(1-\weight{ab})+(1-\weight{ac})+\weight{bc}\bigr],
+\]
+by interval branch-and-bound~\cite[Section~11.2.1]{MooreKearfottCloud2009}.
+The verifier and reproduction instructions are available at
+\url{https://github.com/skazgor/CC_Certificate}.
 The weighted \Pivot{} bound now gives~\eqref{eq:band-pivot-bound}.
 \end{proof}
 
@@ -669,7 +676,7 @@ hence \BandSeed{} take \(O_{k,\sigma}(s)\) expected time.
 
 \paragraph{Combining the three costs.}
 Let \(\OPT_b\) be the optimal cost for the \(k\) inputs restricted
-to \(\group{b}\). The next lemma combines all three the cost bound. 
+to \(\group{b}\). The next lemma combines all three cost bounds. 
 
 \begin{lemma}
 \label{lem:combine-bands}
