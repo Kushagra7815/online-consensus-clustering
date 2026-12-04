@@ -231,12 +231,11 @@ The next lemma gives a reduction from consensus clustering with an arbitrary num
     Hence, the expected running time of the algorithm is $ O(k+\runtime{n,k}[\localAlg]) $.
 \end{proof}
 
-\tienlong{Need to bring back the derandomization lemma; it will be needed for the online algorithm}
-
 \paragraph{Boosting.}\label{par:boosting} % (fold)
 We present standard techniques to amplify an expected approximation guarantee into one that holds with constant probability, at the cost of a small additive loss in the approximation ratio.
 The idea is to run the algorithm multiple times and select the best solution among the candidates.
 To ensure efficient running time, instead of computing the cost of each candidate on the entire input, we estimate its cost on an evaluation set $ \evaluationSet $, which is sampled once at the beginning of the algorithm, independently and uniformly at random from the input \clusterings.
+This evaluation set is in fact a multiset, we treat every \clustering in it as a distinct element, even if it is a duplicate of another \clustering in the input.
 We remark that this evaluation set method was developed in~\cite{indyk1999sublinear, indyk2001high}.
 
 \begin{lemma}\label{lem:select-simple}
@@ -251,6 +250,7 @@ We remark that this evaluation set method was developed in~\cite{indyk1999sublin
 
     Consider the following algorithm $ \globalAlg_{2/3} $: sample an evaluation set $ \evaluationSet $ of $ \card{\evaluationSet}=\lceil 2\delta^{-2}\ln(12T^2)\rceil $ input \clusterings uniformly with replacement.
     Run $ \globalAlg $ independently $ T=\lceil(3/\delta)\ln(6)\rceil $ times, with each run producing a \emph{candidate} \clustering $ \cls{C} $.
+    % TODO this definition of estimated cost needs to clarify that we take replicates into account, i.e., we take the average over the multiset of sampled clusterings.
     For each candidate $ \cls{C} $, compute its estimated cost
     \begin{align}
         \estcost(\cls{C})= \frac{1}{\card{\evaluationSet}}\sum_{\cls{P}\in\evaluationSet}\dist{\cls{C},\cls{P}} \nonumber
@@ -309,17 +309,30 @@ candidates in a large sample.
     \end{align*}
 \end{lemma}
 \begin{proof}
-    Consider the following algorithm $ \globalAlg_{1-\zeta} $.
     Set $ \theta=\varepsilon/28 $, $ R=\lceil 2\theta^{-2}\ln 20\rceil $, and $ M=\lceil 32\ln(8/\zeta)\rceil $.
-    In each attempt, run $ \globalAlg_{2/3} $ once to obtain a candidate $ \cls{C} $ and independently another $ M $ times to obtain comparison \clusterings.
-    For each comparison \clustering $ \cls{F} $, compute $ D=\dist{\cls{C},\cls{F}} $.
-    If $ D=0 $, accept $ \cls{C} $ in this comparison.
-    Otherwise, draw a fresh evaluation set $ \evaluationSet $ of $ R $ input \clusterings independently and uniformly with replacement, and accept $ \cls{C} $ in this comparison if
-    \begin{align*}
-        \frac{1}{R}\sum_{\cls{P}\in\evaluationSet}
-        \frac{\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}}{D}\leq\theta.
-    \end{align*}
-    Return $ \cls{C} $ if at least half of the comparisons accept it, and otherwise start an independent attempt.
+
+    Consider the following algorithm.
+    \begin{center}
+    \fbox{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+    \textbf{Algorithm $ \globalAlg_{1-\zeta} $.}
+
+    Repeat until a \clustering is output:
+    \begin{list}{\textbullet}{\leftmargin=1.5em\itemsep=0.25em\topsep=0.35em\parsep=0pt}
+        \item Run $ \globalAlg_{2/3} $ once to obtain a candidate \clustering $ \cls{C} $.
+        \item Run $ \globalAlg_{2/3} $ another $ M $ times independently to obtain \clusterings $ \cls{F}_{1}, \cls{F}_{2}, \dots, \cls{F}_{M} $.
+        \item For each \clustering $ \cls{F}_{i} $, compute $ D=\dist{\cls{C},\cls{F}_{i}} $ and decide whether to accept $ \cls{C} $ in this comparison:
+        \begin{list}{--}{\leftmargin=1.5em\itemsep=0.15em\topsep=0.15em\parsep=0pt}
+            \item If $ D=0 $, accept $ \cls{C} $.
+            \item Otherwise, draw a fresh evaluation set $ \evaluationSet $ of $ R $ input \clusterings independently and uniformly with replacement, and accept $ \cls{C} $ if
+            \begin{align*}
+                \frac{1}{R}\sum_{\cls{P}\in\evaluationSet}
+                \frac{\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}}}{D}\leq\theta.
+            \end{align*}
+        \end{list}
+        \item Output $ \cls{C} $ if at least half of the comparisons accept it.
+    \end{list}
+    \end{minipage}}
+    \end{center}
 
     \noindent\textbf{Approximation Ratio.} Fix $ \cls{C} $ and $ \cls{F} $ with $ D>0 $.
     For a uniformly sampled input \clustering $ \cls{P} $, let $ X=(\dist{\cls{C},\cls{P}}-\dist{\cls{F},\cls{P}})/D $.

@@ -76,6 +76,7 @@ We assume that the number of updates $ \nupdate $ is known in advance, and we di
     Each query uses the selected copy and takes worst-case $ O(1) $ time.
 \end{proof}
 
+% TODO revise this
 \begin{remark}\label{rem:dynamic.nupdate.unknown}
     To handle an unknown number of updates, start a new data structure immediately before update $ 2^j $ for each $ j=0,1,\ldots $, with failure probability at most $ \zeta/2^{j+1} $ and an update bound of $ 2^{j+1} $.
     Initialize the structure by inserting the vertices active immediately before update $ 2^j $ in their order of arrival, then use it for updates $ 2^j $ through $ 2^{j+1}-1 $.
@@ -85,14 +86,30 @@ We assume that the number of updates $ \nupdate $ is known in advance, and we di
   At each fixed update, a single trial achieves an expected approximation ratio of $ 1.21+\varepsilon $ and takes $ O_{\varepsilon}(1) $ expected amortized time per update.
 \end{remark}
 
-The rest of this section presents and analyzes $ \ObsDynSampleSolve $.
-The input to $ \ObsDynSampleSolve $ is $ k $ \clusterings and an evaluation $ \evaluationSet $ of \clusterings over the vertex set $ V $.
-We denote the $ k $ \clusterings by $ \inpcls{1},\inpcls{2},\ldots,\inpcls{k} $.
-These \clusterings are not known in advance, but are revealed one vertex at a time through insertions and deletions.
-Upon the arrival of a vertex $ v $, it reveals its labels in the $ k $ input \clusterings and in the \clusterings of $ \evaluationSet $. At each update $ t $, $ \ObsDynSampleSolve $ needs to maintain a consensus clustering solution $ \outcls $ to the instance $ \inpcls{1}, \inpcls{2}, \dots, \inpcls{k} $, and the distances from $ \outcls $ to $ \evaluationSet $.
+\subsection{Algorithm \texorpdfstring{$ \ObsDynSampleSolve $}{ObliviousDynamic}}\label{sub:oblivious.dynamic.algorithm} % (fold)
 
-Use $ \theta,c,Q,L,K $ from~\cref{sec:size-bands}, and set the size-estimate tolerance to $ \lambda=\theta/16 $ and the rebuild tolerance to $ \mu=\tol c/(128K) $.
-At initialization, $ \ObsDynSampleSolve $ samples a uniform shift $ j $ from $ \{0,\ldots,L-1\} $.
+In the rest of this section, we present $ \ObsDynSampleSolve $ and prove its guarantees in~\cref{lem:oblivious.dynamic.small.input}.
+The input to $ \ObsDynSampleSolve $ is a consensus clustering instance with $ k $ \clusterings and an evaluation multiset $ \evaluationSet $ of \clusterings, all on the same vertex set $ V $.
+We denote the $ k $ input \clusterings by $ \inpcls{1},\inpcls{2},\ldots,\inpcls{k} $.
+The \clusterings are revealed one vertex at a time as vertices are inserted.
+When a vertex $ v $ arrives, it reveals its labels in the $ k $ input \clusterings and in each \clustering in $ \evaluationSet $.
+After each insertion or deletion at time $ t $, $ \ObsDynSampleSolve $ maintains a consensus \clustering $ \outcls $ for $ \inpcls{1|V_{t}},\inpcls{2|V_{t}},\ldots,\inpcls{k|V_{t}} $ and the distance from $ \outcls $ to each \clustering in $ \evaluationSet_{|V_{t}} $.
+
+We omit the restriction to $ V_t $ from the notation when $ t $ is clear from context.
+
+At a high level, $ \ObsDynSampleSolve $ follows~\cref{alg:offline} in forming \atom clusters and clustering each remaining group separately.
+On the current active set, it maintains the input clusters, \atom sets, and groups, together with their sizes.
+For an \atom set $ A_{\clslabel} $ of size $ \atomSetSize{\clslabel} $, let $ s_{\clslabel} $ be the size of the largest input cluster containing $ A_{\clslabel} $.
+The offline algorithm selects $ A_{\clslabel} $ to form an \atom cluster $ \atomCls{\clslabel} $ if $ s_{\clslabel}\leq(1+\theta)\atomSetSize{\clslabel} $.
+The dynamic algorithm maintains $ (1+\lambda) $-approximations $ \est{\atomSetSize}_{\clslabel} $ and $ \est{s}_{\clslabel} $ of these two sizes and selects $ A_{\clslabel} $ if $ \est{s}_{\clslabel}\leq(1+\theta)\est{\atomSetSize}_{\clslabel} $.
+Using these estimates allows us to retest $ A_{\clslabel} $ for selection only when the size of the set or of one of its $ k $ containing input clusters differs from its stored estimate by a factor greater than $ 1+\lambda $.
+We show in~\cref{lem:dynamic-centers} that the resulting \atom clusters are disjoint.
+For each group $ \group{b} $, the offline algorithm calls $ \BandSeed $ to compute a \clustering $ \cls{C}_b $.
+In the dynamic setting, recomputing $ \cls{C}_b $ whenever a vertex enters or leaves $ \group{b} $ would be too costly.
+After each call to $ \BandSeed $, $ \ObsDynSampleSolve $ counts each addition of a vertex to $ \group{b} $ and each removal of a vertex from $ \group{b} $.
+It calls $ \BandSeed $ again when this count exceeds $ \mu $ times the size of $ \group{b} $ at the previous call.
+Each call to $ \BandSeed $ is a \emph{rebuild} of $ \group{b} $.
+Between rebuilds, vertices entering $ \group{b} $ receive fresh singleton labels, and vertices leaving $ \group{b} $ are removed from $ \cls{C}_b $.
 
 % TODO this overview needs to be put somewhere
 % \tienlong{Add an overview like this.}
@@ -116,38 +133,36 @@ At initialization, $ \ObsDynSampleSolve $ samples a uniform shift $ j $ from $ \
 % }
 
 \paragraph{Data structures for \texorpdfstring{$ \ObsDynSampleSolve $}{DynamicCluster}.}\label{par:description_of_texorpdfstring_obsdynsamplesolve_dynamiccluster_}
-$ \ObsDynSampleSolve $ uses dictionaries to look up input-cluster records by the pair $ (i,h) $, \atom{}-set records by the label vector $ \clslabel $, and group records by the index $ b $.
+Let $ \inpcls{i,h} $ denote the nonempty cluster of $ \inpcls{i} $ with label $ h $.
+At each time $ t $, three dictionaries store the records for nonempty input clusters $ \inpcls{i,h} $, \atom sets $ A_{\clslabel} $, and groups $ \group{b} $, keyed by $ (i,h) $, $ \clslabel $, and $ b $, respectively.
+
 \begin{itemize}
-    \item \textit{Input clusters and \atom sets.}
-    The record for each nonempty input cluster $ (\inpcls{i})_h $ stores a doubly linked list of its active vertices, its size $ \inpclsSz{i,h}{t}=\card{(\inpcls{i})_h\cap V_t} $, and its size estimate $ \estInpClsSz{i,h}{t} $.
-    For each label vector $ \clslabel=(\clslabel_1,\ldots,\clslabel_k) $ attained by an active vertex, the \atom set $ \atomSet{\clslabel} $ consists of all active vertices with that vector.
-    Its record stores a doubly linked list of these vertices, its size $ \atomSetSize{\clslabel} $, its size estimate $ \est{\atomSetSize}_{\clslabel} $, and whether it is selected.
-    The largest size of an input cluster containing this set is $ s_{\clslabel}=\max_{i\in[k]}\inpclsSz{i,\clslabel_i}{t} $, and we obtain its estimate $ \est{s}_{\clslabel} $ by taking the maximum of the corresponding $ k $ stored estimates.
-    Each input-cluster record has a single field that points to an \atom{}-set record.
-    This pointer identifies the selected \atom set contained in the cluster and is null if the cluster contains no selected set.
-    The selection inequality gives $ s_{\clslabel}\leq(1+\lambda)^2(1+\theta)\atomSetSize{\clslabel}<2\atomSetSize{\clslabel} $, so each selected set occupies more than half of every input cluster containing it.
+    \item \textit{Record of an \atom set.}
+    The record for $ \atomSet{\clslabel} $ stores a doubly linked list of its active vertices, its size $ \atomSetSize{\clslabel} $, its size estimate $ \est{\atomSetSize}_{\clslabel} $, and whether it is selected.
+    The largest input cluster containing the set has size $ s_{\clslabel}=\max_{i\in[k]}\inpclsSz{i,\clslabel_i} $, and its estimate $ \est{s}_{\clslabel} $ is the maximum of the corresponding $ k $ stored estimates.
+    \item \textit{Record of an input cluster.}
+    The record for $ \inpcls{i,h} $ stores a doubly linked list of its active vertices, its size $ \inpclsSz{i,h}=\card{\inpcls{i,h}} $, and its size estimate $ \estInpClsSz{i,h} $.
+    It also stores a pointer to the selected \atom set contained in $ \inpcls{i,h} $, or a null pointer if there is none.
+    We show in~\cref{lem:dynamic-centers} that each input cluster contains at most one selected \atom set.
+    \item \textit{Record of an active vertex.}
+    Each active vertex stores its list of labels, a pointer to its current \atom cluster or group, and its label in $ \outcls $.
+    Its record also stores pointers to its entries in the $ k $ input-cluster lists and its \atom{}-set list.
 
-    \item \textit{Vertices and groups.}
-    Each active vertex has a record containing its input label vector, a pointer to its current \atom cluster or group, and its label in the candidate \clustering.
-    The record also stores pointers to the vertex's entries in its $ k $ input-cluster lists and its one \atom{}-set list, so each entry can be removed in constant time.
+    \item \textit{Record of a group.}
     The record for each nonempty group $ \group{b} $ stores its members, its current \clustering $ \cls{C}_b $, its size $ \card{S_b} $ at the most recent rebuild, and the number $ e_b $ of entries and exits since that rebuild.
-    For each draw in $ \evaluationSet $, a copy stores the distance from its candidate to that input \clustering on the active set, together with the cluster and intersection counts used to maintain the distance as in~\cref{sec:preliminaries}.
-    \item \textit{Cost estimates.}
-    All copies use the same evaluation multiset $ \evaluationSet $, drawn independently of the copies by sampling input \clusterings uniformly with replacement.
-    For each draw in $ \evaluationSet $, a copy stores the distance from its candidate to that input \clustering on the active set, together with the cluster and intersection counts used to maintain the distance as in~\cref{sec:preliminaries}.
-
+    % For each draw in $ \evaluationSet $, a copy stores the distance from its candidate to that input \clustering on the active set, together with the cluster and intersection counts used to maintain the distance as in~\cref{sec:preliminaries}.
 \end{itemize}
 
-\paragraph{Overview.}
-On insertion or deletion of a vertex $ v $, only its $ k $ input clusters and its own \atom set change size.
-We first update these sizes and determine which stored estimates must be refreshed.
-The refreshed estimates identify the \atom sets whose selection or group index may change.
-We then update the \atom clusters, move vertices into or out of affected groups, and rebuild a group only when sufficiently many vertices have entered or left it.
-Finally, we update the estimated cost of the resulting candidate.
+\paragraph{Description of \texorpdfstring{$ \ObsDynSampleSolve $}{ObliviousDynamic}.}
+As in~\cref{sec:size-bands}, set $ \theta=\tol/(64k^2) $, $ c=\theta/(3k) $, and $ L=\left\lceil\frac{16k}{\tol}\left(\log_2\left\lceil\frac{64k^2}{\tol}\right\rceil+4\right)\right\rceil $, $ K=2^{L+2} $.
+Additionally, set $ \lambda=\theta/16 $ and $ \mu=\tol c/(128K) $.
+
+At initialization, $ \ObsDynSampleSolve $ samples a uniform shift $ j $ from $ \{0,\ldots,L-1\} $.
+At each update, the algorithm performs the following four steps.
 
 \paragraph{Step 1. Update sizes and estimates.}
 Let $ \clslabel=\clslabel(v) $.
-Update the sizes of $ \atomSet{\clslabel} $ and of the input clusters $ (\inpcls{i})_{\clslabel_i} $ for $ i\in[k] $.
+Update the sizes of $ \atomSet{\clslabel} $ and of the input clusters $ \inpcls{i, \clslabel_i} $ for $ i\in[k] $.
 Initialize the estimate to one when a set first becomes nonempty and discard its estimate when it becomes empty.
 Otherwise, replace its stored estimate by its current size if the larger of the two values exceeds $ 1+\lambda $ times the smaller.
 
@@ -157,11 +172,12 @@ List in $ \refreshList $ the input clusters whose estimates were initialized, re
 Retain the labels and previous assignment of a deleted vertex, and the previous selection status of a disappearing \atom set, until their changes have been processed.
 For each positive size $ z $, maintain $ \floor{\log_2 z} $ by checking whether the unit update crosses a power of two, and copy this value when refreshing the estimate.
 
+\phantomsection\label{step:oblivious-selection}
 \paragraph{Step 2. Update \atom clusters and group assignments.}
 Test the selection inequality $ \est{s}_{\clslabel'}\leq(1+\theta)\est{\atomSetSize}_{\clslabel'} $ for each nonempty \atom set $ \atomSet{\clslabel'} $ contained in a cluster in $ \refreshList $ or whose own estimate changed.
 Remove a disappearing set from the selection if it was selected.
 A vertex belongs to the \atom cluster $ \atomCls{\clslabel'} $ precisely when $ \atomSet{\clslabel'} $ is selected, and its vector agrees with the vertex's vector in a strict majority of the $ k $ positions.
-For an affected vertex outside all \atom clusters, use its own label vector $ \clslabel' $ to determine its group $ \group{b} $, where $ b=\floor{(\floor{\log_2\est{s}_{\clslabel'}}+j)/L} $.
+For an affected vertex outside all \atom clusters, use its own list of labels $ \clslabel' $ to determine its group $ \group{b} $, where $ b=\floor{(\floor{\log_2\est{s}_{\clslabel'}}+j)/L} $.
 
 \textit{Implementation.}
 Scan the membership lists of clusters in $ \refreshList $ to find the sets to test, processing each set once.
@@ -194,6 +210,8 @@ For each evaluation \clustering, update the counts for the candidate clusters, t
 A count that increases from $ z $ to $ z+1 $ adds $ z $ co-clustered pairs, and a count that decreases from $ z $ to $ z-1 $ removes $ z-1 $ such pairs.
 The distance identity in~\cref{sec:preliminaries} therefore updates each distance in expected amortized constant time per insertion, deletion, or label change.
 
+We summarize the algorithm in~\cref{alg:oblivious.dynamic.small.input}
+
 \begin{algorithm}[htbp]
 \caption{Updating one candidate under a vertex insertion or deletion}
 \label{alg:oblivious.dynamic.small.input}
@@ -208,6 +226,33 @@ The distance identity in~\cref{sec:preliminaries} therefore updates each distanc
 \State Update the estimated cost of the candidate on $ \evaluationSet $
 \end{algorithmic}
 \end{algorithm} 
+
+\begin{lemma}\label{lem:dynamic-centers}
+    Under the selection rule in \hyperref[step:oblivious-selection]{Step~2}, each input cluster contains at most one selected \atom{} set.
+    Consequently, the \atom{} clusters are pairwise disjoint.
+\end{lemma}
+\begin{proof}
+    Suppose two distinct selected \atom{} sets $ \atomSet{\ell} $ and $ \atomSet{\ell'} $ are contained in the same input cluster $ C $.
+    Since the sets are disjoint and $ \atomSet{\ell} $ is selected, we have
+    \begin{align}
+        a_\ell+a_{\ell'}&\leq\card{C}\leq s_\ell
+        \leq(1+\lambda)\est{s}_\ell \nonumber\\
+        &\leq(1+\lambda)(1+\theta)\est{a}_\ell
+        \leq(1+\lambda)^2(1+\theta)a_\ell
+        \leq(1+2\theta)a_\ell, \nonumber
+    \end{align}
+    where the last inequality uses $ \lambda=\theta/16 $ and $ \theta\leq1/512 $.
+    Subtracting $ a_\ell $ gives $ a_{\ell'}\leq2\theta a_\ell $.
+    Similarly we can show that $ a_\ell\leq2\theta a_{\ell'} $.
+    Since $ 0<2\theta<1 $, these two inequalities yield a contradiction.
+
+    A vertex $ v\in\atomCls{\ell} $ either belongs to $ \atomSet{\ell} $ or is a positive neighbor of that set.
+    In either case, $ v $ is co-clustered with the entire set in a strict majority of the inputs.
+    If $ v $ belonged to two \atom{} clusters, the two majorities would overlap in at least one input.
+    The cluster containing $ v $ in that input would then contain both selected \atom{} sets, a contradiction.
+\end{proof}
+
+% subsection \texorpdfstring{$ \ObsDynSampleSolve $}{ObliviousDynamic} (end)
 
 \subsection{Approximation ratio}
 We prove the approximation guarantee in~\cref{lem:oblivious.dynamic.small.input}.
@@ -255,7 +300,7 @@ It remains to bound $ \sum_b \cost_{\group{b}}(\cls{C}_b) $ between rebuilds.
     If the rebuild guarantee holds on every execution, the same comparisons hold for the realized sets and costs without taking expectations.
 
     To sum the errors, observe that every remaining \atom set was unselected, so $ a_\ell<(1+\lambda)^2s_\ell/(1+\theta) $ and hence $ s_\ell-a_\ell\geq\theta s_\ell/3 $.
-    The counting argument of~\cref{lem:remaining-atom-sizes} therefore still gives $ \sum_{u\in R}s_{\clslabel(u)}\leq2\summweight/c $, where $ R $ is the set of vertices outside the \atom clusters.
+    The counting argument of~\cref{lem:group-size-bounds} therefore still gives $ \sum_{u\in R}s_{\clslabel(u)}\leq2\summweight/c $, where $ R $ is the set of vertices outside the \atom clusters.
     For a vertex of group $ \group{b} $, the stored size lies in $ [2^{bL-j},2^{(b+1)L-j}) $, so its true size satisfies $ s_{\clslabel(u)}\leq D_b\leq K s_{\clslabel(u)} $.
     Summing as in~\cref{lem:group-size-bounds} bounds the total additive error by $ 6\mu\sum_b\card{\group{b}}D_b\leq12\mu K\summweight/c\leq\tol\summweight/8 $.
 \end{proof}

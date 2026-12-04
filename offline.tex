@@ -1,6 +1,6 @@
 \section{Offline Consensus Clustering}
 \label{sec:offline}
-In this section, we prove the following theorem.
+In this section, we present our near-linear-time offline algorithm for consensus clustering and prove the following theorem.
 
 \OfflineMain*
 
@@ -10,7 +10,8 @@ arbitrary number of inputs using sampling and boosting.
 
 \begin{lemma}
 \label{lem:offline-constant-inputs}
-Given \(k\) input \clusterings of \(n\) vertices and  tolerance \(0<\tol\le 1/8\), there is a randomized algorithm that returns a
+Given an odd number \(k=O(1)\) of input \clusterings of \(n\)
+vertices and a tolerance \(0<\tol\le 1/8\), there is a randomized algorithm that returns a
 \clustering \(\outcls\) satisfying
 \[
     \expt{\cost(\outcls)}\le \left(\frac{601}{500}+\tol\right)\OPT.
@@ -18,10 +19,12 @@ Given \(k\) input \clusterings of \(n\) vertices and  tolerance \(0<\tol\le 1/8\
 in expected time \(O_{k,\tol}(n)\).
 \end{lemma}
 
+We describe the offline algorithm for constant \(k\) in the next subsection and prove Lemma~\ref{lem:offline-constant-inputs} in
+Subsection~\ref{subsec:offline-analysis}.
+
 \subsection{Offline Algorithm for a Constant Number of Inputs}
 \label{sec:size-bands}
-
-In this section, we describe an offline algorithm for a constant number of inputs. Let \(\inpcls{1},\ldots,\inpcls{k}\) be the input \clusterings on \(V\).
+Let \(\inpcls{1},\ldots,\inpcls{k}\) be the input \clusterings on \(V\).
 We use the pair weights and the lower bound \(\summweight\le\OPT\)
 from the preliminaries, with respect to these \(k\) inputs. A pair \(e\)
 is \emph{positive} if \(\weight{e}<1/2\). Each input clustering assigns a cluster label to each vertex. Let
@@ -80,10 +83,10 @@ so \(s_\ell\le D_b\le K s_\ell\). After restricting the \(k\) input
 \(D = \min\{D_b,\card{\group{b}}\}\) vertices.
 
 \item \textbf{Solve each group.}
-Set \(\sigma=\tol c/(128K)\) and run \BandSeed{} on each nonempty group
-with size bound \(D\). We describe
-\BandSeed{} below. Return the \atom{} clusters together with the
-clusters computed within the groups.
+Set \(\sigma=\tol c/(128K)\) and run \BandSeed{} on each nonempty
+group with size bound \(D\). We describe \BandSeed{} below.
+Return the \clustering \(\outcls\) consisting of the \atom{}
+clusters and the clusters computed within the groups.
 \end{enumerate}
 
 We now describe \BandSeed{}. The procedure takes a group \(\group{b}\),
@@ -143,29 +146,40 @@ and returns the resulting \clustering on \(\group{b}\).
 
 
 \subsection{Analysis}
+\label{subsec:offline-analysis}
 
 Let \(R\) be the vertices left after forming the \atom{} clusters.
-For each pair \(e\), let \(c_e(\outcls)\) be its contribution to
-\(\cost(\outcls)\). This is \(\weight{e}\) if \(\outcls\) co-clusters
-its endpoints and \(\weightminor{e}\) otherwise. Every pair either
-has at least one endpoint in an \atom{} cluster, crosses two groups
-in \(R\), or lies within one group. Thus the output cost is
-\begin{align}
+For a pair \(e\) and a \clustering \(\cls{C}\), let \(c_e(\cls{C})\)
+be the cost of \(e\) in \(\cls{C}\). This is \(\weight{e}\) if
+\(\cls{C}\) co-clusters its endpoints and \(\weightminor{e}\)
+otherwise. Every pair either has an endpoint in an \atom{} cluster,
+crosses two groups in \(R\), or lies within one group. Thus
+\begin{align*}
     \cost(\outcls)
-    &=\underbrace{\sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}}
-                    c_e(\outcls)}_{\PreClsCost}\\
-    &\quad+\underbrace{\sum_{b<b'}
+    &= \underbrace{\sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}}
+                    c_e(\outcls)}_{\PreClsCost}
+    +\underbrace{\sum_{b<b'}
               \sum_{\substack{u\in\group{b}\\v\in\group{b'}}}
-                   \weightminor{uv}}_{\GroupCost}\\
-    &\quad+\underbrace{\sum_b \cost_{\group{b}}(\cls{C}_b)}_{\BandSeedCost}.
-\end{align}
+                   \weightminor{uv}}_{\GroupCost}
+    +\underbrace{\sum_b\cost_{\group{b}}(\cls{C}_b)}_{\BandSeedCost}.
+\end{align*}
 
+Let \(\cls{S}^\star\) be an optimal \clustering for the \(k\) inputs. The same three
+sets of pairs give
+\begin{align*}
+    \OPT
+    &= \underbrace{\sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}}
+                    c_e(\cls{S}^\star)}_{\OPT_{\mathrm{atom}}}
++\underbrace{\sum_{b<b'}
+              \sum_{\substack{u\in\group{b}\\v\in\group{b'}}}
+                   c_{\{u,v\}}(\cls{S}^\star)}_{\OPT_{\mathrm{between}}}
+    +\underbrace{\sum_b\cost_{\group{b}}(\cls{S}^\star)}
+                 _{\OPT_{\mathrm{within}}}.
+\end{align*}
 
-
-The first two terms are determined by the \atom{} clusters and the
-group assignments. We first bound how much imposing these restrictions
-increases the optimal cost. We then analyze the cost of the \clusterings
-returned by \BandSeed{} within the groups.
+We compare each output cost term with its corresponding term in
+\(\OPT\) and bound the additive costs in terms of \(\summweight\).
+We then combine the bounds to prove Lemma~\ref{lem:offline-constant-inputs}.
 
 \subsubsection{Cost involving atom clusters}
 The first term accounts for every pair with at least one endpoint in an
@@ -197,18 +211,21 @@ overlap in at least one input. The cluster containing \(v\) in that
 input would then contain both selected \atom{} sets, a contradiction.
 \end{proof}
 
-We will now bound the increase in cost from separating each \atom{}
+We now bound the increase in cost from separating each \atom{}
 cluster from the rest of the vertices.
 \begin{lemma}
 \label{lem:atom-cluster-cost}
-Outputting the \atom{} clusters increases the
-optimum cost by at most \(k^2\theta\summweight\).
+Cost involving \atom{} clusters satisfies
+\[
+    \sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}}
+        c_e(\outcls)
+    \le \OPT_{\mathrm{atom}}+k^2\theta\summweight.
+\]
 \end{lemma}
-\tienlong{This lemma statement is not formal.}
+
 \begin{proof}
-Let \(\cls{C}^\star\) be an optimal \clustering for the \(k\) inputs.
-Let \(\cls{C}'\) consist of all the \atom{} clusters together with
-the restriction of \(\cls{C}^\star\) to \(R\). By
+Let \(\cls{S}'\) consist of all the \atom{} clusters together with
+the restriction of \(\cls{S}^\star\) to \(R\). By
 Lemma~\ref{lem:centers}, this is a \clustering of \(V\).
 For each selected \(\atomSet{\ell}\), let
 \(Y_\ell=\atomCls{\ell}\setminus\atomSet{\ell}\) and let \(C_i\) be the
@@ -246,22 +263,22 @@ The restriction to \(R\) preserves the cost of every pair within
 
     \item \emph{Between \(Y_\ell\) and \(R\).}
     Separation increases the cost if the pair is positive and was
-    co-clustered in \(\cls{C}^\star\).
+    co-clustered in \(\cls{S}^\star\).
 \end{enumerate}
 Thus every pair whose cost increases has an endpoint in some
 \(Y_\ell\), and both endpoints lie outside all selected \atom{} sets.
 Fix \(y\in Y_\ell\). Let \(\Delta_y\) be the sum of the cost increases
-over pairs \(\{y,v\}\) that cost more in \(\cls{C}'\) than in
-\(\cls{C}^\star\). Consider any such pair.
+over pairs \(\{y,v\}\) that cost more in \(\cls{S}'\) than in
+\(\cls{S}^\star\). Consider any such pair.
 
 \begin{itemize}
-    \item If \(\cls{C}'\) co-clusters \(y\) and \(v\), then
-    \(\cls{C}^\star\) separated them. Since \(v\) lies in
+    \item If \(\cls{S}'\) co-clusters \(y\) and \(v\), then
+    \(\cls{S}^\star\) separated them. Since \(v\) lies in
     \(\atomCls{\ell}\) and outside \(\atomSet{\ell}\), we have
     \(v\in Y_\ell\subseteq H_\ell\).
 
-    \item If \(\cls{C}'\) separates \(y\) and \(v\), then
-    \(\cls{C}^\star\) co-clustered them and the cost increases by
+    \item If \(\cls{S}'\) separates \(y\) and \(v\), then
+    \(\cls{S}^\star\) co-clustered them and the cost increases by
     \(1-2\weight{yv}>0\). Thus \(y\) and \(v\) share a cluster in a
     strict majority of the inputs. Since \(y\in Y_\ell\), it also
     shares a cluster with \(\atomSet{\ell}\) in a strict majority
@@ -293,28 +310,32 @@ Hence
 Summing over all selected \(\ell\) and all \(y\in Y_\ell\) gives
 \[
 \begin{aligned}
-    \cost(\cls{C}')-\OPT
+    \cost(\cls{S}')-\OPT
     &\le \sum_{\ell\text{ selected}}\sum_{y\in Y_\ell}\Delta_y\\
     &\le k^2\theta
         \sum_{\ell\text{ selected}}\sum_{y\in Y_\ell}
         \sum_{u\in\atomSet{\ell}}\mweight{uy}.
 \end{aligned}
 \]
-Since the \atom{} clusters are
-disjoint, each such pair appears at most once. The sum of their
-minimum costs is therefore at most \(\summweight\), so
+Since the \atom{} clusters are disjoint, each such pair appears
+at most once. The sum of their minimum costs is therefore at most
+\(\summweight\). Both \(\cls{S}'\) and \(\outcls\) contain every \atom{} cluster
+as one of their clusters, so they agree on every pair with an
+endpoint outside \(R\). Within \(R\), \(\cls{S}'\) agrees with
+\(\cls{S}^\star\). Hence
 \[
-    \cost(\cls{C}')-\OPT\le k^2\theta\summweight.
+    \sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}}
+        c_e(\outcls)-\OPT_{\mathrm{atom}}
+    = \cost(\cls{S}')-\OPT
+    \le k^2\theta\summweight.
 \]
 \end{proof}
-We have bounded the increase in cost from forming the \atom{} clusters.
-We will now bound the sum of the size parameters \(s_{\clslabel(u)}\)
-over the remaining vertices.
+We will now prove a lemma that bounds the group sizes. 
 \begin{lemma}
-\label{lem:remaining-atom-sizes}
-For every \(u\in R\),
+\label{lem:group-size-bounds} 
+\[\sum_{u\in R}s_{\clslabel(u)}\le \frac{2\summweight}{c}\] Consequently, 
 \[
-    \sum_{u\in R}s_{\clslabel(u)}\le \frac{2\summweight}{c}.
+    \sum_b \card{\group{b}}D_b\le \frac{2K\summweight}{c}.
 \]
 \end{lemma}
 
@@ -350,7 +371,16 @@ Summing over \(u\in R\) gives
     \le 2\summweight.
 \]
 The last inequality holds because each unordered pair is counted
-once for each of its endpoints in \(R\).
+once for each of its endpoints in \(R\). The groups partition \(R\), and \(D_b\le Ks_{\clslabel(u)}\) for each
+\(u\in\group{b}\).
+\[
+\begin{aligned}
+    \sum_b \card{\group{b}}D_b
+    &= \sum_b \sum_{u\in\group{b}} D_b\\
+    &\le K\sum_{u\in R}s_{\clslabel(u)}
+    \le \frac{2K\summweight}{c}.
+\end{aligned}
+\]
 \end{proof}
 
 \subsubsection{Cost between groups}
@@ -358,9 +388,13 @@ We now bound the extra cost of splitting a \clustering of \(R\) along
 the group boundaries.
 \begin{lemma}
 \label{lem:band-cuts}
-Splitting any fixed \clustering of \(R\) using the groups from
-Algorithm~\ref{alg:offline} increases its cost by at most
-\(\tol\summweight/8\) in expectation over the shift.
+The expected cost between the groups satisfies
+\[
+    \expt{\sum_{b<b'}
+        \sum_{\substack{u\in\group{b}\\v\in\group{b'}}}\weightminor{uv}}
+    \le \expt{\OPT_{\mathrm{between}}}+\frac{\tol\summweight}{8},
+\]
+where the expectation is over the shift.
 \end{lemma}
 
 \begin{proof}
@@ -431,27 +465,19 @@ parameter, so
     \le \frac{\tol\summweight}{16}.
 \end{aligned}
 \]
-The double sum counts each unordered pair at most twice. Since splitting a pair adds at most \(1\) to the cost, this bounds
-the increase in Case~2 for every shift. Adding the two case bounds
-gives an expected increase of at most \(\tol\summweight/8\).
-\end{proof}
-We will now prove a lemma that bounds the group sizes.
-\begin{lemma}
-\label{lem:group-size-bounds}
-For every shift,
-\[
-    \sum_b \card{\group{b}}D_b\le \frac{2K\summweight}{c}.
-\]
-\end{lemma}
-\begin{proof}
-The groups partition \(R\), and \(D_b\le Ks_{\clslabel(u)}\) for each
-\(u\in\group{b}\). By Lemma~\ref{lem:remaining-atom-sizes},
+The double sum counts each unordered pair at most twice. Each split pair adds at most \(1\) to the cost, so the increase in
+Case~2 is at most \(\card{E_2}\) for every shift. Apply the two case bounds to the restriction of \(\cls{S}^\star\)
+to \(R\). Only the costs of pairs across groups can change, so
 \[
 \begin{aligned}
-    \sum_b \card{\group{b}}D_b
-    &= \sum_b \sum_{u\in\group{b}} D_b\\
-    &\le K\sum_{u\in R}s_{\clslabel(u)}
-    \le \frac{2K\summweight}{c}.
+    &\expt{\sum_{b<b'}
+        \sum_{\substack{u\in\group{b}\\v\in\group{b'}}}
+            \weightminor{uv}-\OPT_{\mathrm{between}}}\\
+    &= \expt{\sum_{b<b'}
+        \sum_{\substack{u\in\group{b}\\v\in\group{b'}}}
+            \bigl(\weightminor{uv}-c_{\{u,v\}}(\cls{S}^\star)\bigr)}\\
+    &\le \frac{\tol\summweight}{16}+\frac{\tol\summweight}{16}
+     = \frac{\tol\summweight}{8}.
 \end{aligned}
 \]
 \end{proof}
@@ -461,18 +487,20 @@ The groups partition \(R\), and \(D_b\le Ks_{\clslabel(u)}\) for each
 We will now bound the cost of the \clustering returned by
 Algorithm~\ref{alg:band-seed} for a group. Fix a group \(\group{b}\)
 and let \(s=\card{\group{b}}\) and \(D=\min\{D_b,s\}\). All costs here
-are with respect to the \(k\) inputs restricted to \(\group{b}\). Step~\ref{step:band-seed-lp} of Algorithm~\ref{alg:band-seed}
-computes the LP weights using the following lemma.
+are with respect to the \(k\) inputs restricted to \(\group{b}\). Let \(\OPT_b\) be the optimal cost. Step~\ref{step:band-seed-lp} of Algorithm~\ref{alg:band-seed}
+computes the LP weights using the following lemma. 
 
 \begin{lemma}
 \label{lem:band-packing}
-For the fixed group, we can compute feasible cluster LP weights \(z\)
-with objective value at most
+For the fixed group \(\group{b}\), we can compute feasible cluster
+LP weights \(z\) with objective value at most
 \[
-    \OPT+\frac{500\sigma}{601}sD
+    \OPT_b+\frac{500\sigma}{601}sD
 \]
 in \(O_{k,\sigma}(s)\) expected time. The weights are multiples of
 \(1/J\) for some positive integer \(J\) depending only on \(k,\sigma\).
+The algorithm returns every set \(S\) with \(z_S>0\) as a vertex
+list, together with its weight \(z_S\).
 \end{lemma}
 We defer the proof of Lemma~\ref{lem:band-packing} to Appendix~\ref{app:packing} to
 keep the analysis focused. We now bound the expected cost of rounding
@@ -496,7 +524,7 @@ Algorithm~\ref{alg:band-seed} returns \(\cls{C}_b\) satisfying
 \end{lemma}
 
 \begin{proof}
-Fix \(z\). In Step~4 of Algorithm~\ref{alg:offline}, \BandSeed{}
+Fix \(z\). In Step~2 of Algorithm~\ref{alg:band-seed}, \BandSeed{}
 chooses one of three rounding rules at random. Let \(p_1=\alpha/2\),
 \(p_2=\alpha-1\), and \(p_3=1-p_1-p_2\) be their respective
 probabilities, where \(\alpha=601/500\). Fix a pair \(\{u,v\}\).
@@ -560,7 +588,7 @@ Now the expected cost of $\cls{C}_b$ is:
 \]
 It remains to prove~\eqref{eq:band-pivot-bound}. Call a pair \(\{u,v\}\) \emph{LP-positive} if
 \(4\weight{uv}+x_{uv}<5/2\) and \emph{LP-negative} otherwise. We use the following simplified restatement of the weighted \Pivot{}
-bound of van Zuylen and Williamson~\cite[Theorem~3.1 and Remark~3.1]{vanZuylenWilliamson2009}.
+bound of van Zuylen and Williamson~\cite[Theorem~3.1 and Remark~3.1]{vZWdet}.
 
 Suppose \(F_{uv}\ge p_3\weight{uv}\) for every LP-positive pair
 and \(F_{uv}\ge p_3(1-\weight{uv})\) for every LP-negative pair.
@@ -621,33 +649,36 @@ The verifier and reproduction instructions are available at
 The weighted \Pivot{} bound now gives~\eqref{eq:band-pivot-bound}.
 \end{proof}
 
+
+
 We now bound the expected cost and running time of \BandSeed{} on a group.
 \begin{lemma}
 \label{band:linear-seed}
-On \(\group{b}\), \BandSeed{} returns an explicit \clustering \(\cls{C}_b\) satisfying
+For the fixed group \(\group{b}\), \BandSeed{} returns an explicit
+\clustering \(\cls{C}_b\) in \(O_{k,\sigma}(s)\) expected time, with
 \[
     \expt{\cost_{\group{b}}(\cls{C}_b)}
-    \le \frac{601}{500}\OPT+\sigma sD,
-\] in  expected
-time \(O_{k,\sigma}(s)\)
+    \le \frac{601}{500}\,\OPT_b
+       + \sigma sD.
+\]
 \end{lemma}
 
 \begin{proof}
 By Lemmas~\ref{lem:band-packing} and~\ref{lp:hybrid}, we have
 \[
+\begin{aligned}
     \expt{\cost_{\group{b}}(\cls{C}_b)}
-    \le \frac{601}{500}\left(\OPT+\frac{500\sigma}{601}sD\right)
-    = \frac{601}{500}\OPT+\sigma sD.
+    &\le \frac{601}{500}
+        \left(\OPT_b
+              + \frac{500\sigma}{601}sD\right) \\
+    &= \frac{601}{500}\,\OPT_b
+       + \sigma sD.
+\end{aligned}
 \]
 \emph{Running time.}
-By Lemma~\ref{lem:band-packing}, the LP step takes \(O_{k,\sigma}(s)\)
-expected time and returns weights that are multiples of \(1/J\). The weights of the sets
-containing each vertex sum to one, so each vertex belongs to at
-most \(J\) positive-weight sets.
+By Lemma~\ref{lem:band-packing}, the LP step takes \(O_{k,\sigma}(s)\) expected time and returns weights that are multiples of \(1/J\). The weights of the sets containing each vertex sum to one, so each vertex belongs to at most \(J\) positive-weight sets.
 
-For cluster-based rounding, group the sets by their positive
-weight \(z_S\). Choose a class with probability proportional to
-its weight times its remaining size, then choose and remove a
+For cluster-based rounding, group the sets by their positive weight \(z_S\). Choose a class with probability proportional to its weight times its remaining size, then choose and remove a
 uniform set from that class. By the memoryless property, this
 samples the exponential priority order. There are at most \(J\)
 classes and \(Js\) vertex--set memberships, so generating the
@@ -675,13 +706,17 @@ hence \BandSeed{} take \(O_{k,\sigma}(s)\) expected time.
 \end{proof}
 
 \paragraph{Combining the three costs.}
-Let \(\OPT_b\) be the optimal cost for the \(k\) inputs restricted
-to \(\group{b}\). The next lemma combines all three cost bounds. 
+The next lemma combines all three cost bounds. 
 
 \begin{lemma}
 \label{lem:combine-bands}
-Suppose that for every shift, the expected cost in each group
-\(\group{b}\) is at most \(\alpha\OPT_b+\xi_b\), with
+Let \(1\le\alpha\le 2\). Suppose that for every shift \(j\) and
+every group \(\group{b}\),
+\[
+    \expt{\cost_{\group{b}}(\cls{C}_b)\mid j}
+    \le \alpha\OPT_b+\xi_b,
+\]
+where the \(\xi_b\) may depend on \(j\) and satisfy
 \(\sum_b\xi_b\le\tol\summweight/8\). Then
 \[
     \expt{\cost(\outcls)}\le(\alpha+\tol)\OPT.
@@ -690,9 +725,9 @@ Suppose that for every shift, the expected cost in each group
 
 \begin{proof}
 Fix a shift \(j\). Let \(\OPT_j^{\mathrm{res}}\) be the minimum
-cost among \clusterings that output the \atom{} clusters and keep
+cost among \clusterings that contain the \atom{} clusters and keep
 the groups separate. The first two cost terms are fixed for this
-shift, so
+shift, and each group can be optimized independently. Thus
 \[
     \OPT_j^{\mathrm{res}}
     = \sum_{\substack{e\in\binom{V}{2}\\e\not\subseteq R}} c_e(\outcls)
@@ -710,13 +745,26 @@ By the assumed group bounds,
 \]
 where we used \(\sum_b\OPT_b\le\OPT_j^{\mathrm{res}}\) and
 \(\alpha\ge 1\).
-
-By Lemmas~\ref{lem:atom-cluster-cost} and~\ref{lem:band-cuts},
+The restriction of \(\cls{S}^\star\) to each group is a feasible
+\clustering of that group, so
 \[
-    \expt{\OPT_j^{\mathrm{res}}}
-    \le \OPT+\left(k^2\theta+\frac{\tol}{8}\right)\summweight.
+    \sum_b\OPT_b
+    \le \sum_b\cost_{\group{b}}(\cls{S}^\star)
+    = \OPT_{\mathrm{within}}.
 \]
-Averaging over \(j\) gives
+Using this inequality for the third cost term and
+Lemmas~\ref{lem:atom-cluster-cost} and~\ref{lem:band-cuts} for the
+first two, we obtain
+\[
+\begin{aligned}
+    \expt{\OPT_j^{\mathrm{res}}}
+    &\le \expt{\OPT_{\mathrm{atom}}+\OPT_{\mathrm{between}}
+        +\OPT_{\mathrm{within}}}
+        +\left(k^2\theta+\frac{\tol}{8}\right)\summweight\\
+    &= \OPT+\left(k^2\theta+\frac{\tol}{8}\right)\summweight.
+\end{aligned}
+\]
+Averaging the conditional cost bound over \(j\) gives
 \[
 \begin{aligned}
     \expt{\cost(\outcls)}
@@ -753,10 +801,9 @@ Lemma~\ref{lem:combine-bands} therefore gives
 \(\expt{\cost(\outcls)}\le (601/500+\tol)\OPT\).
 
 \emph{Running time.}
-Hashing the label tuples and input labels gives the \atom{} sets,
-their sizes, and the input-cluster sizes in \(O_k(n)\) expected
-time. We obtain \(s_\ell\) from the sizes of the \(k\) input
-clusters containing \(\atomSet{\ell}\).
+Hashing the lists of labels gives the \atom{} sets and their sizes.
+Hashing the labels in each input gives the input-cluster sizes.
+These computations take \(O_k(n)\) expected time.
 By Lemma~\ref{lem:centers}, each input cluster contains at most
 one selected \atom{} set, which we store in its record. A vertex
 in an \atom{} cluster shares an input cluster with the selected
@@ -764,7 +811,7 @@ set. Thus each vertex checks at most \(k\) candidates, using
 \(k\) label comparisons per candidate. This takes \(O(k^2n)\)
 time in total.
 
-Tabulating \(\lfloor\log_2 z\rfloor\) for \(1\le z\le n\) takes
+Tabulating \(\lfloor\log_2 h\rfloor\) for \(1\le h\le n\) takes
 \(O(n)\) time, and forming the groups takes \(O_k(n)\) expected
 time. The groups are disjoint, so Lemma~\ref{band:linear-seed}
 gives \(O_{k,\sigma}(n)\) expected time for all group calls.
@@ -776,29 +823,29 @@ We now extend the guarantee to an arbitrary number of input
 \clusterings using sampling and boosting.
 
 \begin{proof}[Proof of Theorem~\ref{off:linear}]
-Set \(\gamma=601/500\) and \(\tol=\varepsilon/8\), and let \(k\)
+Set \(\alpha=601/500\) and \(\tol=\varepsilon/8\), and let \(k\)
 be the least odd integer at least \(25/\tol^2\). By
 Lemma~\ref{lem:offline-constant-inputs}, the solver on \(k\) inputs
-has approximation ratio \(\gamma+\tol\) in expectation and runs in
+has approximation ratio \(\alpha+\tol\) in expectation and runs in
 \(O_{k,\tol}(n)\) expected time.
 
 Draw a sample \(\sampleSet\) of \(k\) input indices independently
 and uniformly with replacement, and run the solver on the sampled
 inputs. Lemma~\ref{lem:local.to.global}, with transfer tolerance
 \(\tol\), bounds the expected approximation ratio on the original
-inputs by \(\gamma+2\tol=\gamma+\varepsilon/4\). Generating a
+inputs by \(\alpha+2\tol=\alpha+\varepsilon/4\). Generating a
 candidate takes \(O_\varepsilon(n)\) expected time, since \(k\)
 and \(\tol\) depend only on \(\varepsilon\).
 
 Apply Lemma~\ref{lem:select-simple} with additive slack
 \(\varepsilon/4\). It uses a separate evaluation sample to choose
 among independently generated candidates, giving a
-\((\gamma+\varepsilon/2)\)-approximation with probability at
+\((\alpha+\varepsilon/2)\)-approximation with probability at
 least \(2/3\) in \(O_\varepsilon(n)\) expected time.
 Lemma~\ref{lem:offline-confidence} then gives a
-\((\gamma+\varepsilon)\)-approximation with probability at least
+\((\alpha+\varepsilon)\)-approximation with probability at least
 \(1-\zeta\) in \(O_\varepsilon(n\log(2/\zeta))\) expected time.
-Since \(\gamma<1.21\), this gives the claimed approximation bound.
+Since \(\alpha<1.21\), this gives the claimed approximation bound.
 Taking the internal \(\varepsilon=1/125\) gives
-\(\gamma+1/125=1.21\) in \(O(n\log(2/\zeta))\) expected time.
+\(\alpha+1/125=1.21\) in \(O(n\log(2/\zeta))\) expected time.
 \end{proof}

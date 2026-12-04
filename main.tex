@@ -126,8 +126,12 @@
 }
 \newcommand{\sampleSet}{\mathcal Q}
 \newcommand{\evaluationSet}{\mathcal E}
-\newcommand{\inpclsSz}[2]{P_{#1}^{ (#2) }} % size of cluster #1 at time #2
-\newcommand{\estInpClsSz}[2]{\widehat{P}_{#1}^{ (#2) }} % size of cluster #1 at time #2
+\NewDocumentCommand{\inpclsSz}{m g}{%
+    P_{#1}\IfValueT{#2}{^{ (#2) }}%
+} % size of cluster #1 at optional time #2
+\NewDocumentCommand{\estInpClsSz}{m g}{%
+    \widehat{P}_{#1}\IfValueT{#2}{^{ (#2) }}%
+} % estimated size of cluster #1 at optional time #2
 
 % math operators
 \NewDocumentCommand{\expt}{g}{
@@ -170,58 +174,60 @@ and the fractional separation value in the linear program.
 \section{Introduction}
 \label{sec:introduction}
 
-Several partitions of the same set can represent different attributes,
-different clustering methods, or the views of several agents. Consensus
-clustering asks for one partition that agrees as closely as possible
-with the inputs. A pair contributes a disagreement when its vertices belong to the same
-cluster in exactly one of the output partition and an input partition.
-The objective is to minimize the average number of disagreements
-with the input partitions. This is the median partition problem
-under the pairwise disagreement distance~\cite{ACN2008}.
 
-We study three models. An \emph{offline algorithm} sees the entire vertex
-set and returns a partition. An \emph{online algorithm} sees vertices one
-at a time. It assigns each arriving vertex a \emph{cluster label}, an
-identifier shared exactly by vertices in the same cluster. It reports
-the new label and all changes to previously published labels; we refer
-to this as
-\emph{explicit output}. The \emph{recourse} of a vertex is the number of
-changes to its cluster label after its arrival. A \emph{fully dynamic
-algorithm} handles vertex insertions and deletions and answers queries
-about the current partition. A vertex is \emph{active} if it has been
-inserted and has not subsequently been deleted. In both update models,
-the algorithm can read the input labels of each active vertex.
 
-A \emph{label query} returns an active vertex's cluster identifier. A
-\emph{same-cluster query} asks whether two active vertices belong to the
-same cluster. We refer to representing a partition through these queries
-as \emph{implicit output}. An \emph{oblivious adversary} fixes the update
-sequence before the algorithm makes its random choices. An
-\emph{adaptive adversary} may choose the next update using the cluster
-labels and query answers revealed so far.
+A well-studied aggregation problem in data analysis is to find a single clustering that represents several partitions of the same data set. This problem, known as \emph{cluster aggregation} or \emph{consensus clustering}, arises when different experimental methods yield different groupings of the same objects, or when repeated runs of a randomized clustering algorithm produce different partitions. Applications include integrating gene expression data from multiple experiments~\cite{FS04b}, combining information from multiple classifiers~\cite{Str02}, and identifying communities in complex networks~\cite{LF12}.
+
+A classical formulation of consensus clustering is the \emph{median partition problem}, which uses the $1$-median objective. Given two partitions $P$ and $Q$ of a vertex set $V$, their distance $d(P,Q)$ is the number of unordered pairs of vertices that are in the same cluster in one partition and in different clusters in the other. For input partitions $P_1,\ldots,P_m$ of $V$, the goal is to find a partition $C$ of $V$ minimizing the total distance $\sum_{i=1}^{m} d(C,P_i)$. Wakabayashi~\cite{Wak98} showed that computing a median partition is NP-hard, and Bonizzoni et al.~\cite{BonizzoniEtAl2008Consensus} proved APX-hardness even for three input partitions. Several heuristics have been proposed~\cite{FS04a,GMT05,NC07}. A simple $2$-approximation follows from the triangle inequality by choosing the input partition with the smallest total distance to the others. Ailon, Charikar, and Newman~\cite{ACN2008} improved this factor to $4/3$, and van Zuylen and Williamson~\cite{vZWdet} obtained the same guarantee deterministically.
+For the related $1$-center variant, which minimizes the maximum distance to an input partition, Das and Kumar~\cite{DK25} gave the first polynomial-time algorithm with approximation ratio strictly below $2$.
+
+While the algorithms above assume that the vertex set $V$ is fixed and known in advance, in many applications the set of objects to be clustered changes over time. As vertices arrive or depart, recomputing a consensus after every update can be costly, especially when the data set is large. Even a single arrival can change how earlier vertices should be grouped in the consensus, although their labels in the input partitions remain the same. In the \emph{fully dynamic setting}, where each update inserts or deletes a vertex, how quickly can we maintain a clustering whose cost stays close to the current optimum? In the online setting, where we report each vertex's cluster label upon arrival, can we maintain such a guarantee while limiting how often we revise any one vertex's label?
+
+For a related problem, \emph{correlation clustering}, these questions have been studied extensively in various scalable settings~\cite{MathieuSankurSchudy2010,BehnezhadEtAl2025Pivot,CaoEtAl2026Dynamic}. In this problem, the input specifies, for each pair of vertices, whether they should be grouped together or separated, and the goal is to find a clustering that disagrees with as few of these decisions as possible~\cite{BansalBlumChawla2004}. In the online setting, Cohen-Addad et al.~\cite{CLMP2022Online} showed that one can maintain a constant competitive ratio while changing each vertex's cluster assignment only $O(\log n)$ times over the entire arrival sequence.
+In the fully dynamic setting, Cohen-Addad et al.~\cite{CLMP2024Dynamic} gave an algorithm that maintains a constant-factor approximation in polylogarithmic amortized time per update under arbitrary vertex insertions and uniformly random vertex deletions. Additionally, correlation clustering has also been studied in streaming and massively parallel models~\cite{CLM2021Parallel,CLPTYZ2024Combinatorial,AssadiKhannaPutterman2025}.
+
+
+In contrast, much less is known about consensus clustering in scalable settings. Hussain et al.~\cite{HussainEtAl2025Parallel} studied how to aggregate several clusterings of a fixed graph in parallel. Chakraborty et al.~\cite{ChakrabortyEtAl2026Streaming} considered a streaming model for fair consensus clustering in which each arrival supplies a new partition of the same vertex set. In the online model, each arriving vertex comes with a cluster label for each partition in a fixed collection of input partitions. For any pair of vertices, the fraction of partitions that separate them defines their dissimilarity. Since these dissimilarities satisfy the triangle inequality, the online algorithm of Davies, Moseley, and Newman~\cite{DMN2026} for weighted correlation clustering yields an online consensus clustering with \emph{zero recourse}, meaning that each vertex keeps the label it receives on arrival. Its analysis, however, gives only an $O(1)$ competitive ratio, leaving a gap to the offline guarantee of $4/3$. In the fully dynamic setting, rerunning the offline algorithm of van Zuylen and Williamson~\cite{vZWdet} after each vertex insertion or deletion preserves the $4/3$-approximation guarantee. This approach, however, requires a full polynomial-time computation after every update. Even writing out the recomputed cluster labels takes linear time in the number of active vertices. %Following these results, one of the most intriguing questions is: can we match the offline $4/3$ benchmark, or even improve it, while achieving polylogarithmic update and query times in the fully dynamic setting and only logarithmic recourse per vertex in the online setting?
+
+ \emph{Can we match or improve the offline $4/3$ guarantee while achieving polylogarithmic update and query times in the fully dynamic setting and allowing only $O(\log n)$ label changes per vertex in the online setting? }
+
+
+
+
+
+
+
+
+
+
+
 
 \subsection{Our Contribution}
 
-Let $m$ be the number of input partitions, and fix
-$0<\varepsilon\le1$ and $0<\zeta<1$. We use
-$O_\varepsilon(\cdot)$\footnote{The notation $O_\varepsilon(\cdot)$
-hides a multiplicative factor depending on $1/\varepsilon$.}
-for the running-time and space bounds below. %Each algorithm assumes constant-time access to input cluster labels, as specified in Section~\ref{sec:preliminaries}.
+In this work, we study \emph{online and fully dynamic consensus clustering} under the $1$-median objective. Throughout, let $m$ denote the number of input partitions, and fix an accuracy parameter $\varepsilon\in(0,1]$ and a failure probability $\zeta\in(0,1)$. 
+
+Our first contribution is a new randomized algorithm in the offline setting. The classical algorithms of Ailon, Charikar, and Newman~\cite{ACN2008} and van Zuylen and Williamson~\cite{vZWdet} achieve a $4/3$-approximation. We improve this factor to $1.21$ while achieving linear expected running time in the number of vertices for constant success probability.
+
 
 \begin{restatable}{theorem}{OfflineMain}
 \label{off:linear}
-Given $n$ vertices with $m$ input \clustering and parameters
+Given $m$ input \clusterings{} on a common set of $n$ vertices and parameters
 $\varepsilon\in(0,1]$ and $\zeta\in(0,1)$, there is a randomized algorithm
-for consensus clustering that returns a \clustering{} $\cls{C}$ of cost
-$\cost(\cls{C}) \le (1.21+\varepsilon)\,\mathrm{OPT}$
-in expected time $O_{\varepsilon}(n\log(2/\zeta))$ with probability at least $1-\zeta$.
+for consensus clustering with expected running time
+$O_\varepsilon(n\log(2/\zeta))$.\footnote{The notation $O_\varepsilon(\cdot)$
+hides a multiplicative factor depending only on $1/\varepsilon$.}
+With probability at least $1-\zeta$, the algorithm returns a
+$(1.21+\varepsilon)$-approximate median partition.
 \end{restatable}
+
+We next consider the online setting, where vertices arrive one at a time. Our algorithm matches the offline approximation guarantee while changing each vertex's cluster label only $O(\log n)$ times over the entire arrival sequence for fixed $\varepsilon$ and $\zeta$. At each arrival, it explicitly reports the new vertex's cluster label and any changes to previously reported labels.
 
 \Needspace{8\baselineskip}
 \begin{restatable}{theorem}{OnlineMain}
 \label{on:loglog}
-    There exists a randomized online algorithm, that given an oblivious sequence of $n \geq 2$ points give a $(1.21 + \varepsilon)$ competitive algorithm with probability $(1 - \zeta)$ for some $0 \leq \varepsilon < 1$ and $0 < \zeta < 1 $. Each vertex has a worst case recourse of $O(\varepsilon^{-3}\log n+\log(2/\zeta))$.
+For every $\varepsilon\in(0,1]$ and $\zeta\in(0,1)$, there is a randomized online algorithm for consensus clustering with the following guarantee. For any oblivious sequence of $n\geq 2$ vertex arrivals, with probability at least $1-\zeta$, the algorithm maintains a $(1.21+\varepsilon)$-approximate median partition after every arrival. The worst-case recourse per vertex is $O(\varepsilon^{-3}\log n+\log(2/\zeta))$.
 \end{restatable}
+
 \iffalse
 \Needspace{8\baselineskip}
 \begin{restatable}{theorem}{OnlineMain}
@@ -244,14 +250,20 @@ $O_\varepsilon(\operatorname{poly}(t,m))$ time through arrival $t$.
 \kushagra{Do we need update time or queries for online algorithms?}
 \fi
 
+Finally, we consider the fully dynamic setting, where vertices may be inserted or deleted. Our algorithm maintains the same approximation guarantee as in the offline setting with polylogarithmic expected amortized update time for fixed $\varepsilon$ and $\zeta$. Further, in constant worst-case time, it can report the cluster label of an active vertex or determine whether two active vertices belong to the same cluster.
+
 \Needspace{9\baselineskip}
 \begin{restatable}{theorem}{DynamicMain}
 \label{thm:dyn-band}
- There exists a randomized consensus clustering algorithm, that for any oblivous sequences of at most $ \nupdate $ vertex insertions and deletions, maintains a $(1.21 + \varepsilon)$ approximation with probability $(1 - \zeta)$ for some $0 < \varepsilon < 1$ and $0 < \zeta < 1 $.
-Its expected amortized update time is $O_\varepsilon(\log^2((\nupdate+2)/\zeta))$.
-Further, the algorithm answer label and same-cluster queries in worst-case $O(1)$ time.
+For every $\varepsilon\in(0,1)$ and $\zeta\in(0,1)$, there is a randomized fully dynamic algorithm for consensus clustering with the following guarantee. For any oblivious sequence of at most $\nupdate$ vertex insertions and deletions, with probability at least $1-\zeta$, the algorithm maintains a $(1.21+\varepsilon)$-approximate median partition of the active vertices after every update. Its expected amortized update time is $O_\varepsilon\!\left(\log^2\!\left(\frac{\nupdate+2}{\zeta}\right)\right)$.
+The algorithm also answers label and same-cluster queries in $O(1)$ worst-case time.
 \end{restatable}
 
+
+
+
+
+\iffalse
 The offline and randomized online and fully dynamic bounds are independent
 of $m$. The proofs allow sufficiently small fixed internal accuracy to
 obtain approximation or competitive ratio $1.21$ itself, as reported in
@@ -301,7 +313,9 @@ approximation at any fixed update with constant success probability
 and worst-case constant update time in their graph access model.
 In consensus clustering, access to the partitions determines which
 pair weights the algorithm can evaluate efficiently.
+\fi
 
+\iffalse
 \subsection{Related Works}
 
 \paragraph{Consensus clustering.}
@@ -403,7 +417,7 @@ gave a polynomial-time, constant-round MPC algorithm that matches
 the best polynomial-time offline approximation ratio up to an
 additive $o(1)$ with high probability, using messages of size
 nearly linear in the number of vertices per machine.
-
+\fi
 % \input{tableofnotations.tex}
 
 \input{preliminaries.tex}
@@ -1896,16 +1910,17 @@ saves
 \[
     \sum_S z_S \sum_{\{u,v\}\in\binom{S}{2}} w_{uv}.
 \]
-It suffices to obtain the saving of an optimal \clustering up to
-an additive error of \(\omega sD\).
+It suffices to obtain the saving of an optimal \clustering of
+\(\group{b}\) up to an additive error of \(\omega sD\).
 
 \emph{Bounding cluster diameters.}
 Let \(q=(k+1)/2\), \(m_k=\binom{k}{q}\), and
 \(\kappa=\omega/(4m_k)\). For each choice of \(q\) input positions,
-group vertices with the same labels on those positions. Each group
-lies in an input cluster and has size at most \(D\). Call a group
-\emph{large} if its size is at least \(\kappa D\) and \emph{small}
-otherwise. Set \(\widetilde w_{uv}=-1/k\) for each positive pair with no common
+group the vertices of \(\group{b}\) with the same labels on those
+positions. Each group lies in an input cluster and has size at
+most \(D\). Call a group \emph{large} if its size is at least
+\(\kappa D\) and \emph{small} otherwise. Set
+\(\widetilde w_{uv}=-1/k\) for each positive pair with no common
 large group, and set \(\widetilde w_{uv}=w_{uv}\) otherwise. Every
 changed pair shares a small group and loses at most two in weight.
 For a fixed choice of positions, the small groups contribute at
@@ -1915,10 +1930,10 @@ this loss. Summing over the choices bounds the total loss by
 
 Fix an optimum for \(\widetilde w\). In any nonsingleton cluster
 \(C\), the positive-weight pairs must connect \(C\). Otherwise,
-splitting the connected components removes only negative weights
-and increases the saving. Since \(k\) is odd, every negative weight
-is at most \(-1/k\). If a vertex has \(r\) positive neighbors in
-\(C\), splitting it off cannot improve the saving, so
+splitting \(C\) into its connected components removes only negative
+weights and increases the saving. Since \(k\) is odd, every negative
+weight is at most \(-1/k\). If a vertex has \(r\) positive neighbors
+in \(C\), splitting it off cannot improve the saving, so
 \[
     r-\frac{\card{C}-1-r}{k}\ge 0.
 \]
@@ -1940,27 +1955,28 @@ groups.
 The assigned groups of a positive-weight pair under
 \(\widetilde w\) have distance at most two, through a large group
 containing both endpoints. Thus the assigned groups of the vertices
-in an optimal cluster have pairwise distance at most
-\(R_0=6(k+1)\). Let \(L_0\) bound the size of a radius-\(R_0\) ball
-in the group graph. It depends only on \(k \) and \(\kappa\). Hashing the
-partial label tuples and recording intersections through each
-vertex builds the groups and their graph in \(O_k(s)\) expected
-time.
+in a cluster of the optimum for \(\widetilde w\) have pairwise
+distance at most \(R_0=6(k+1)\). Let \(L_0\) bound the size of a
+radius-\(R_0\) ball in the group graph. It depends only on \(k\)
+and \(\kappa\). Hashing the lists of labels on the chosen positions and recording
+intersections through each vertex builds the groups and their
+graph in \(O_k(s)\) expected time.
 
 \emph{Grouping vertices by retained labels.}
 Let \(V_A\) be the vertices assigned to large group \(A\), and set
 \(\eta=\omega/(16L_0)\). In each coordinate, retain the labels
 that occur at least \(\eta D\) times in \(V_A\). Also retain the
 labels defining \(A\), and mark the other entries as missing.
-The retained label tuples partition \(V_A\) into at most
+The resulting lists of labels partition \(V_A\) into at most
 \((2+1/\eta)^k\) equivalence classes.
-Define \(w'_{uv}\) by counting an agreement only when both labels
-are present and equal. Then \(w'_{uv}\le w_{uv}\), and the reduced
-weight is constant for pairs between any two classes. Within a
-class, the weight is positive because the \(q\) labels defining
-its assigned group are retained.
+For \(u,v\) assigned to large groups, let \(w'_{uv}\) be twice
+the fraction of input positions in which \(u\) and \(v\) have
+the same retained label, minus one. Then \(w'_{uv}\le w_{uv}\),
+and the reduced weight is constant for pairs between any two
+classes. Within a class, the weight is positive because the
+\(q\) labels defining its assigned group are retained.
 
-Consider assigned groups \(A,B\) at distance at most \(R_0\).
+Consider large groups \(A,B\) at distance at most \(R_0\).
 In one coordinate, each vertex in \(V_B\) loses fewer than
 \(\eta D\) matches through labels dropped in \(V_A\), and the
 same bound holds with \(A,B\) reversed. Thus at most
@@ -1972,8 +1988,9 @@ total reduction by \(4L_0\eta sD\).
 This bound covers all pairs within the optimum for
 \(\widetilde w\). Its saving under \(w\) is at least its saving
 under \(\widetilde w\), which is within \(m_k\kappa sD\) of the
-original optimum's saving. Under \(w'\), it therefore loses at
-most \((m_k\kappa+4L_0\eta)sD\) relative to the original optimum.
+optimal saving under \(w\) on \(\group{b}\). Its saving under
+\(w'\) is therefore within \((m_k\kappa+4L_0\eta)sD\) of that
+optimal saving.
 
 Independently choose a uniform representative of each class and
 assign the whole class to the representative's cluster in the
@@ -1990,7 +2007,7 @@ the preceding saving bound using unions of whole classes.
 In each radius-\(R_0\) ball, enumerate the nonempty subsets \(E\)
 of its equivalence classes. Let \(c_E\) be the total reduced
 internal weight of the union of those classes, computed from
-their sizes and retained label tuples. Keep the candidates with
+their sizes and lists of retained labels. Keep the candidates with
 \(c_E>0\) and identify repeated subsets by hashing. The packing LP
 maximizes \(\sum_E c_Ez_E\) subject to \(z_E\ge 0\) and
 \(\sum_{E\ni i}z_E\le 1\) for each class \(i\). The partition above,
@@ -2016,25 +2033,26 @@ Since the candidate--class incidences are bounded,
 \(\sum_E g_E=O_{k,\kappa,\eta}(sD)\). Choose a constant
 \(C_0\ge 1\), depending only on \(k,\kappa,\eta\), such that both
 \(\sum_E c_E\) and \(\sum_E g_E\) are at most \(C_0sD\), and take
-\(M=J=\lceil 4C_0/\omega\rceil\).
+\(J=\lceil 4C_0/\omega\rceil\).
 
-Start at \(z=0\) and perform \(M^2\) updates
-\(z_E\leftarrow[z_E+v_E/(Mg_E)]_0^1\), where the brackets denote
-clipping to \([0,1]\). Let \(\bar z\) be the average of the
-vectors before the updates. For a feasible optimum \(z^*\),
-clipping gives
+Start at \(z=0\) and perform \(J^2\) iterations. In each iteration,
+compute the supergradient at the current vector \(z\) and set
+\(z_{E,\mathrm{new}}=[z_E+v_E/(Jg_E)]_0^1\) for every \(E\), where
+the brackets denote clipping to \([0,1]\). Let \(\bar z\) be the
+average of the vectors before the updates. For an optimum \(z^*\)
+of the packing LP, clipping gives
 \[
     v_E(z_E^*-z_E)
-    \le \frac{Mg_E}{2}
+    \le \frac{Jg_E}{2}
         \bigl[(z_E-z_E^*)^2-(z_{E,\mathrm{new}}-z_E^*)^2\bigr]
-        +\frac{v_E^2}{2Mg_E}.
+        +\frac{v_E^2}{2Jg_E}.
 \]
 The supergradient inequality bounds \(P(z^*)-P(z)\) by
 \(\sum_E v_E(z_E^*-z_E)\). Summing over the steps, the squared
 distances telescope. Using \(z_E^*\le 1\), \(|v_E|\le g_E\), and
 concavity gives
 \[
-    P(\bar z)\ge \sum_E c_Ez_E^*-\frac{\sum_E g_E}{M}.
+    P(\bar z)\ge \sum_E c_Ez_E^*-\frac{\sum_E g_E}{J}.
 \]
 
 Divide \(\bar z_E\) by \(\max\{1,\max_{i\in E}l_i(\bar z)\}\).
@@ -2048,20 +2066,21 @@ charges to an overloaded class \(i\) total at most
 \]
 Thus, the feasible packing has savings of at least \(P(\bar z)\).
 Rounding its weights down to multiples of \(1/J\) loses at most
-\(\sum_E c_E/J\). By our choices of \(\kappa,\eta, M, J\), the two
+\(\sum_E c_E/J\). By our choices of \(\kappa,\eta,J\), the two
 weight reductions, the packing approximation, and the rounding
 each lose at most \(\omega sD/4\).
 
-Give each vertex's singleton its unused weight. This makes the
-cluster LP solution feasible and keeps every weight a multiple
-of \(1/J\). Since the original internal weights are at least
-the reduced weights, the LP objective is at most
-\(\OPT+\omega sD\). Each vertex belongs to at most \(J\) sets of
+Assign the rounded weight of each candidate \(E\) to the union of
+its classes. Give each vertex's singleton its unused weight.
+This makes the cluster LP solution feasible and keeps every
+weight a multiple of \(1/J\). Since the original internal weights
+are at least the reduced weights, the LP objective is at most
+\(\OPT_b+\omega sD\). Each vertex belongs to at most \(J\) sets of
 positive weight, since those weights sum to one.
 The label counts and candidate lists take \(O_{k,\sigma}(s)\)
-expected time to build. Each of the \(M^2\) updates scans the
+expected time to build. Each of the \(J^2\) updates scans the
 candidate--class incidences. For each \(E\), the iterates are
-multiples of \(1/(Mk g_E)\), since \(kv_E\) and \(kg_E\) are
+multiples of \(1/(Jk g_E)\), since \(kv_E\) and \(kg_E\) are
 integers. Averaging and rescaling use only a bounded number of
 weights per class, so the intermediate rationals have
 \(O_{k,\sigma}(\log(s+2))\) bits. Expanding the final candidates
@@ -2085,7 +2104,7 @@ is independent of $\varepsilon$.
 \end{lemma}
 \begin{proof}
 First fix a sample of $k$ inputs and a shift. The fractional packing
-construction in Lemma~\ref{band:linear-seed} is deterministic using
+construction in Lemma~\ref{lem:band-packing} is deterministic using
 sorted dictionaries and fixed tie rules. Sampling a representative
 of each equivalence class proves the existence of a feasible integral solution of the
 packing LP and requires no random choice in the algorithm.
@@ -2113,9 +2132,23 @@ exact comparisons take polynomial bit time.
 With $\nu=\varepsilon/8$, choose the least-cost partition on each
 sample over all shifts. It costs at most the average over the shifts,
 which Lemma~\ref{lem:combine-bands} bounds by $\alpha+\nu$ times the
-optimum for the sampled input partitions. Take the least odd $k\ge25/\nu^2$. Enumerate
-the $(m k!)^2$ samples of Lemma~\ref{lem:finite-lists}. Uniform averaging
-over this family gives uniform, pairwise independent indices. The
+optimum for the sampled input partitions. Take the least odd $k\ge25/\nu^2$. Set \(N=mk!\). For each seed pair \((a,b)\in\{0,\ldots,N-1\}^2\),
+form the sample with input indices
+\[
+    I_i=1+\left\lfloor\frac{(a+ib)\bmod N}{k!}\right\rfloor,
+    \qquad i=0,\ldots,k-1.
+\]
+Under a uniform seed pair, \((a+ib)\bmod N\) is uniform on
+\(\{0,\ldots,N-1\}\). Each input index corresponds to a block of
+\(k!\) consecutive residues, so \(I_i\) is uniform on
+\(\{1,\ldots,m\}\). For \(i\ne j\), condition on \((a+ib)\bmod N=r\). The seed \(b\)
+is still uniform because each value of \(b\) determines exactly
+one value of \(a\) under this condition. Thus \((a+jb)\bmod N\)
+is uniform over the residues congruent to \(r\) modulo
+\(g=\gcd(|j-i|,N)\). Since \(g\) divides \(|j-i|<k\), it also
+divides \(k!\). Each block contains exactly \(k!/g\) of these
+residues, so \(I_j\) is uniform conditional on \(r\). This proves
+pairwise independence. The
 proof of Lemma~\ref{lem:local.to.global} uses only unbiased sample
 means and the variance of each individual pair's separation estimate,
 which are unchanged under pairwise independence. The average true cost
